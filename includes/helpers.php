@@ -424,6 +424,54 @@ function getPendingNotifications(string $userId, ?array $userFeatures = null): a
         }
     }
 
+    // 6b. Upcoming Academic Deadlines (next 7 days or overdue)
+    $allowAcademics = $userFeatures ? ($userFeatures['academics'] ?? true) : true;
+    if ($allowAcademics) {
+        $inSevenDays = $localNow->modify('+7 days')->format('Y-m-d');
+        $aStmt = $db->prepare('SELECT id, course_code, item_type, due_date FROM academic_tracker WHERE user_id = ? AND status IN ("pending", "in_progress") AND due_date IS NOT NULL AND due_date <= ? ORDER BY due_date ASC LIMIT 3');
+        $aStmt->execute([$userId, $inSevenDays]);
+        foreach ($aStmt->fetchAll() as $ac) {
+            $acKey = 'acad_' . $ac['id'];
+            if ((int)($dismissed[$acKey] ?? 0) > time()) continue;
+            $items[] = [
+                'id' => $acKey,
+                'type' => 'academic',
+                'title' => $ac['course_code'] . ' ' . ucfirst(str_replace('_', ' ', $ac['item_type'])),
+                'subtitle' => ($ac['due_date'] < $today ? 'Overdue since ' : 'Due ') . formatDate($ac['due_date'], 'M j'),
+                'badge' => 'IGNOU',
+                'badge_color' => 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
+                'icon' => 'book-marked',
+                'icon_color' => 'text-zinc-600 dark:text-zinc-400',
+                'action_type' => 'link',
+                'action_url' => 'academics.php',
+            ];
+        }
+    }
+
+    // 6c. Upcoming Maintenance Due Soon (next 14 days or overdue)
+    $allowMaint = $userFeatures ? ($userFeatures['maintenance'] ?? true) : true;
+    if ($allowMaint) {
+        $inFourteenDays = $localNow->modify('+14 days')->format('Y-m-d');
+        $mStmt = $db->prepare('SELECT id, asset_name, service_type, next_due_date FROM maintenance_logs WHERE user_id = ? AND next_due_date IS NOT NULL AND next_due_date <= ? ORDER BY next_due_date ASC LIMIT 3');
+        $mStmt->execute([$userId, $inFourteenDays]);
+        foreach ($mStmt->fetchAll() as $mt) {
+            $mtKey = 'maint_' . $mt['id'];
+            if ((int)($dismissed[$mtKey] ?? 0) > time()) continue;
+            $items[] = [
+                'id' => $mtKey,
+                'type' => 'maintenance',
+                'title' => $mt['asset_name'] . ': ' . $mt['service_type'],
+                'subtitle' => ($mt['next_due_date'] < $today ? 'Service overdue since ' : 'Service due ') . formatDate($mt['next_due_date'], 'M j'),
+                'badge' => 'Service',
+                'badge_color' => 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
+                'icon' => 'wrench',
+                'icon_color' => 'text-amber-500',
+                'action_type' => 'link',
+                'action_url' => 'maintenance.php',
+            ];
+        }
+    }
+
     // 7. Evening Plan-Tomorrow reminder
     if ($allowPlan && $currentHour >= 17) {
         $planKey = 'plan_' . $tomorrow;

@@ -356,6 +356,12 @@ function getUserFeatures(?array $user): array
         'learning' => true,
         'readings' => true,
         'analytics' => true,
+        'contacts' => true,
+        'ledger' => true,
+        'vault' => true,
+        'journal' => true,
+        'academics' => true,
+        'maintenance' => true,
     ];
 
     if (empty($user['preferences'])) {

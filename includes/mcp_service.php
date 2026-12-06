@@ -693,6 +693,322 @@ function getMcpToolsCatalog(): array
                 'required' => ['wake_time'],
             ],
         ],
+        [
+            'name' => 'list_contacts',
+            'description' => 'List stakeholders, clients, and collaborators filtered by context, linked project, or keyword.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'context' => ['type' => 'string', 'enum' => ['all', 'syntista', 'freelance', 'college', 'personal']],
+                    'project_id' => ['type' => 'string'],
+                    'search' => ['type' => 'string'],
+                ],
+            ],
+        ],
+        [
+            'name' => 'create_contact',
+            'description' => 'Create a stakeholder/collaborator contact, optionally linked to a project.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'name' => ['type' => 'string'],
+                    'role' => ['type' => 'string', 'description' => 'e.g. Co-founder, Client, Hospital Admin, Intern'],
+                    'context' => ['type' => 'string', 'enum' => ['syntista', 'freelance', 'college', 'personal']],
+                    'phone_or_handle' => ['type' => 'string'],
+                    'project_id' => ['type' => 'string'],
+                    'notes' => ['type' => 'string'],
+                    'last_contacted' => ['type' => 'string', 'description' => 'YYYY-MM-DD'],
+                ],
+                'required' => ['name'],
+            ],
+        ],
+        [
+            'name' => 'update_contact',
+            'description' => 'Update an existing contact (role, context, handle, project_id, notes, last_contacted).',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string'],
+                    'name' => ['type' => 'string'],
+                    'role' => ['type' => 'string'],
+                    'context' => ['type' => 'string', 'enum' => ['syntista', 'freelance', 'college', 'personal']],
+                    'phone_or_handle' => ['type' => 'string'],
+                    'project_id' => ['type' => 'string'],
+                    'notes' => ['type' => 'string'],
+                    'last_contacted' => ['type' => 'string', 'description' => 'YYYY-MM-DD'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'delete_contact',
+            'description' => 'Delete a contact by ID.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'list_ledger',
+            'description' => 'List INR income, expenses, and receivables with computed summary totals (total_income_inr, total_expense_inr, pending_receivables_inr, net_inr).',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'type' => ['type' => 'string', 'enum' => ['all', 'income', 'expense', 'receivable']],
+                    'status' => ['type' => 'string', 'enum' => ['all', 'paid', 'pending']],
+                    'project_id' => ['type' => 'string'],
+                    'month' => ['type' => 'string', 'description' => 'Optional YYYY-MM filter'],
+                ],
+            ],
+        ],
+        [
+            'name' => 'create_ledger_entry',
+            'description' => 'Log an INR income, expense, or pending receivable entry, optionally linked to a project.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'type' => ['type' => 'string', 'enum' => ['income', 'expense', 'receivable']],
+                    'amount_inr' => ['type' => 'number'],
+                    'category' => ['type' => 'string', 'description' => 'e.g. Freelance Milestone, Hardware BOM, Hosting/Infra, Daily Expense'],
+                    'title' => ['type' => 'string'],
+                    'project_id' => ['type' => 'string'],
+                    'status' => ['type' => 'string', 'enum' => ['paid', 'pending']],
+                    'entry_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD (defaults to today)'],
+                    'notes' => ['type' => 'string'],
+                ],
+                'required' => ['type', 'amount_inr', 'category', 'title'],
+            ],
+        ],
+        [
+            'name' => 'update_ledger_entry',
+            'description' => 'Update a ledger entry (mark paid/pending, edit amount_inr, entry_date, category, title, project_id, notes).',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string'],
+                    'type' => ['type' => 'string', 'enum' => ['income', 'expense', 'receivable']],
+                    'status' => ['type' => 'string', 'enum' => ['paid', 'pending']],
+                    'amount_inr' => ['type' => 'number'],
+                    'category' => ['type' => 'string'],
+                    'title' => ['type' => 'string'],
+                    'project_id' => ['type' => 'string'],
+                    'entry_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD'],
+                    'notes' => ['type' => 'string'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'delete_ledger_entry',
+            'description' => 'Delete a ledger entry by ID.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'search_vault',
+            'description' => 'Search vault snippets (deploy commands, env vars, SQL snippets, credential refs, architecture notes) by keyword, type, or project.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'query' => ['type' => 'string', 'description' => 'Optional keyword matching title, tags, or content'],
+                    'type' => ['type' => 'string', 'enum' => ['all', 'env_var', 'ssh_command', 'sql_snippet', 'credential_ref', 'architecture_note']],
+                    'project_id' => ['type' => 'string'],
+                ],
+            ],
+        ],
+        [
+            'name' => 'create_vault_snippet',
+            'description' => 'Save a deploy command, env var reference, SQL snippet, or architecture note in the Vault.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'title' => ['type' => 'string'],
+                    'type' => ['type' => 'string', 'enum' => ['env_var', 'ssh_command', 'sql_snippet', 'credential_ref', 'architecture_note']],
+                    'project_id' => ['type' => 'string'],
+                    'content' => ['type' => 'string'],
+                    'tags' => ['type' => 'string', 'description' => 'Comma-separated tags e.g. hostinger,nginx,vps,r2'],
+                ],
+                'required' => ['title', 'type', 'content'],
+            ],
+        ],
+        [
+            'name' => 'update_vault_snippet',
+            'description' => 'Update an existing vault snippet (title, type, project_id, content, tags).',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string'],
+                    'title' => ['type' => 'string'],
+                    'type' => ['type' => 'string', 'enum' => ['env_var', 'ssh_command', 'sql_snippet', 'credential_ref', 'architecture_note']],
+                    'project_id' => ['type' => 'string'],
+                    'content' => ['type' => 'string'],
+                    'tags' => ['type' => 'string'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'delete_vault_snippet',
+            'description' => 'Delete a vault snippet by ID.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'list_daily_logs',
+            'description' => 'List recent daily reflection and energy journal logs, or fetch a specific YYYY-MM-DD date.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'limit' => ['type' => 'integer', 'description' => 'Max entries (default: 14)'],
+                    'date' => ['type' => 'string', 'description' => 'Optional YYYY-MM-DD date'],
+                ],
+            ],
+        ],
+        [
+            'name' => 'upsert_daily_log',
+            'description' => 'Create or update today\'s (or a given date\'s) daily reflection and 1-5 energy score without duplicating entries.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'log_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD (defaults to today)'],
+                    'energy_level' => ['type' => 'integer', 'description' => 'Energy score 1 (low) to 5 (peak)'],
+                    'win_of_the_day' => ['type' => 'string'],
+                    'blocker' => ['type' => 'string'],
+                    'reflection' => ['type' => 'string'],
+                ],
+                'required' => ['energy_level'],
+            ],
+        ],
+        [
+            'name' => 'list_academic_items',
+            'description' => 'List IGNOU BCA assignments, labs, exams, and re-registration items filtered by semester, status, or item_type.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'semester' => ['type' => 'integer', 'description' => 'Optional semester number (e.g. 1..6)'],
+                    'status' => ['type' => 'string', 'enum' => ['all', 'pending', 'in_progress', 'submitted', 'completed', 'graded']],
+                    'item_type' => ['type' => 'string', 'enum' => ['all', 'assignment', 'lab', 'exam', 're_registration']],
+                ],
+            ],
+        ],
+        [
+            'name' => 'create_academic_item',
+            'description' => 'Add an IGNOU BCA course deliverable (assignment, lab, exam, or re_registration).',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'course_code' => ['type' => 'string', 'description' => 'e.g. BCS-012, BCS-111, BCSL-013, BEGLA-136'],
+                    'course_title' => ['type' => 'string'],
+                    'semester' => ['type' => 'integer'],
+                    'item_type' => ['type' => 'string', 'enum' => ['assignment', 'lab', 'exam', 're_registration']],
+                    'due_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD'],
+                    'status' => ['type' => 'string', 'enum' => ['pending', 'in_progress', 'submitted', 'completed', 'graded']],
+                    'score' => ['type' => 'string'],
+                    'notes' => ['type' => 'string'],
+                ],
+                'required' => ['course_code', 'item_type'],
+            ],
+        ],
+        [
+            'name' => 'update_academic_item',
+            'description' => 'Update an academic tracker item (status, score, due_date, course_title, semester, notes).',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string'],
+                    'course_code' => ['type' => 'string'],
+                    'course_title' => ['type' => 'string'],
+                    'semester' => ['type' => 'integer'],
+                    'item_type' => ['type' => 'string', 'enum' => ['assignment', 'lab', 'exam', 're_registration']],
+                    'due_date' => ['type' => 'string'],
+                    'status' => ['type' => 'string', 'enum' => ['pending', 'in_progress', 'submitted', 'completed', 'graded']],
+                    'score' => ['type' => 'string'],
+                    'notes' => ['type' => 'string'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'delete_academic_item',
+            'description' => 'Delete an academic tracker item by ID.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'list_maintenance_logs',
+            'description' => 'List vehicle and hardware asset maintenance logs (Honda Dio, Ather 450X, laptops) or filter upcoming due services.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'asset_name' => ['type' => 'string'],
+                    'upcoming_only' => ['type' => 'boolean', 'description' => 'Only return logs with next_due_date set, ordered soonest first'],
+                ],
+            ],
+        ],
+        [
+            'name' => 'create_maintenance_log',
+            'description' => 'Log a service/maintenance event for a vehicle or physical device.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'asset_name' => ['type' => 'string', 'description' => 'e.g. Honda Dio, Ather 450X, MacBook Pro M1 Pro'],
+                    'service_type' => ['type' => 'string', 'description' => 'e.g. Engine Oil & Filter Change, Battery Health Check'],
+                    'odometer_or_metric' => ['type' => 'string'],
+                    'performed_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD (defaults to today)'],
+                    'next_due_date' => ['type' => 'string', 'description' => 'Optional YYYY-MM-DD'],
+                    'cost_inr' => ['type' => 'number'],
+                    'notes' => ['type' => 'string'],
+                ],
+                'required' => ['asset_name', 'service_type'],
+            ],
+        ],
+        [
+            'name' => 'update_maintenance_log',
+            'description' => 'Update an existing maintenance log entry.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string'],
+                    'asset_name' => ['type' => 'string'],
+                    'service_type' => ['type' => 'string'],
+                    'odometer_or_metric' => ['type' => 'string'],
+                    'performed_date' => ['type' => 'string'],
+                    'next_due_date' => ['type' => 'string'],
+                    'cost_inr' => ['type' => 'number'],
+                    'notes' => ['type' => 'string'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'delete_maintenance_log',
+            'description' => 'Delete a maintenance log entry by ID.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
     ];
 }
 
@@ -999,6 +1315,37 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             $habits = $db->prepare('SELECT h.id, h.title, h.target_time, h.category, l.status as today_status, l.miss_reason as today_miss_reason FROM habits h LEFT JOIN habit_logs l ON l.habit_id = h.id AND l.log_date = ? WHERE h.user_id = ? AND h.is_active = 1 ORDER BY h.created_at ASC');
             $habits->execute([$today, $userId]);
 
+            $dailyStmt = $db->prepare('SELECT * FROM daily_logs WHERE user_id = ? ORDER BY log_date DESC LIMIT 1');
+            $dailyStmt->execute([$userId]);
+
+            $acadStmt = $db->prepare('SELECT id, course_code, course_title, semester, item_type, due_date, status FROM academic_tracker WHERE user_id = ? AND status IN ("pending", "in_progress") ORDER BY CASE WHEN due_date IS NULL THEN 1 ELSE 0 END, due_date ASC LIMIT 8');
+            $acadStmt->execute([$userId]);
+
+            $maintStmt = $db->prepare('SELECT id, asset_name, service_type, next_due_date, odometer_or_metric FROM maintenance_logs WHERE user_id = ? AND next_due_date IS NOT NULL ORDER BY next_due_date ASC LIMIT 6');
+            $maintStmt->execute([$userId]);
+
+            $ledgerAllStmt = $db->prepare('SELECT type, status, amount_inr FROM ledger_entries WHERE user_id = ?');
+            $ledgerAllStmt->execute([$userId]);
+            $ledgerSum = ['total_income_inr' => 0.0, 'total_expense_inr' => 0.0, 'pending_receivables_inr' => 0.0, 'net_inr' => 0.0];
+            foreach ($ledgerAllStmt->fetchAll() as $lr) {
+                $amt = (float)$lr['amount_inr'];
+                if ($lr['type'] === 'income') {
+                    $ledgerSum['total_income_inr'] += $amt;
+                } elseif ($lr['type'] === 'expense') {
+                    $ledgerSum['total_expense_inr'] += $amt;
+                } elseif ($lr['type'] === 'receivable') {
+                    if ($lr['status'] === 'paid') {
+                        $ledgerSum['total_income_inr'] += $amt;
+                    } else {
+                        $ledgerSum['pending_receivables_inr'] += $amt;
+                    }
+                }
+            }
+            $ledgerSum['total_income_inr'] = round($ledgerSum['total_income_inr'], 2);
+            $ledgerSum['total_expense_inr'] = round($ledgerSum['total_expense_inr'], 2);
+            $ledgerSum['pending_receivables_inr'] = round($ledgerSum['pending_receivables_inr'], 2);
+            $ledgerSum['net_inr'] = round($ledgerSum['total_income_inr'] - $ledgerSum['total_expense_inr'], 2);
+
             return [
                 'user' => ['name' => $user['name'], 'email' => $user['email']],
                 'dates' => ['today' => $today, 'tomorrow' => $tomorrow],
@@ -1011,6 +1358,10 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
                 'recent_ideas' => $ideas->fetchAll(),
                 'active_readings' => $readings->fetchAll(),
                 'active_learning' => $learning->fetchAll(),
+                'latest_daily_log' => $dailyStmt->fetch() ?: null,
+                'ledger_summary' => $ledgerSum,
+                'upcoming_academic_items' => $acadStmt->fetchAll(),
+                'upcoming_maintenance' => $maintStmt->fetchAll(),
             ];
         }
 
@@ -1045,6 +1396,21 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             $learningTopics = $db->prepare('SELECT lt.id, lt.learning_id, lt.phase, lt.title, lt.completed, lt.estimated_time, li.title as roadmap_title FROM learning_topics lt INNER JOIN learning_items li ON lt.learning_id = li.id WHERE li.user_id = ? AND (lt.title LIKE ? OR lt.phase LIKE ? OR lt.key_concepts LIKE ? OR lt.description LIKE ?) ORDER BY lt.order_index ASC LIMIT 20');
             $learningTopics->execute([$userId, $like, $like, $like, $like]);
 
+            $contacts = $db->prepare('SELECT id, name, role, context, phone_or_handle, project_id, last_contacted FROM contacts WHERE user_id = ? AND (name LIKE ? OR role LIKE ? OR phone_or_handle LIKE ? OR notes LIKE ?) LIMIT 15');
+            $contacts->execute([$userId, $like, $like, $like, $like]);
+
+            $ledger = $db->prepare('SELECT id, type, amount_inr, category, title, status, entry_date FROM ledger_entries WHERE user_id = ? AND (title LIKE ? OR category LIKE ? OR notes LIKE ?) ORDER BY entry_date DESC LIMIT 15');
+            $ledger->execute([$userId, $like, $like, $like]);
+
+            $vault = $db->prepare('SELECT id, title, type, project_id, tags, content FROM vault_snippets WHERE user_id = ? AND (title LIKE ? OR tags LIKE ? OR content LIKE ?) LIMIT 15');
+            $vault->execute([$userId, $like, $like, $like]);
+
+            $academics = $db->prepare('SELECT id, course_code, course_title, semester, item_type, due_date, status, score FROM academic_tracker WHERE user_id = ? AND (course_code LIKE ? OR course_title LIKE ? OR notes LIKE ?) LIMIT 15');
+            $academics->execute([$userId, $like, $like, $like]);
+
+            $maintenance = $db->prepare('SELECT id, asset_name, service_type, odometer_or_metric, performed_date, next_due_date, cost_inr FROM maintenance_logs WHERE user_id = ? AND (asset_name LIKE ? OR service_type LIKE ? OR notes LIKE ?) ORDER BY performed_date DESC LIMIT 15');
+            $maintenance->execute([$userId, $like, $like, $like]);
+
             return [
                 'query' => $q,
                 'tasks' => $tasks->fetchAll(),
@@ -1055,6 +1421,11 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
                 'readings' => $readings->fetchAll(),
                 'learning_roadmaps' => $roadmaps->fetchAll(),
                 'learning_topics' => $learningTopics->fetchAll(),
+                'contacts' => $contacts->fetchAll(),
+                'ledger_entries' => $ledger->fetchAll(),
+                'vault_snippets' => $vault->fetchAll(),
+                'academic_items' => $academics->fetchAll(),
+                'maintenance_logs' => $maintenance->fetchAll(),
             ];
         }
 
@@ -1206,11 +1577,23 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             $sStmt = $db->prepare('SELECT * FROM project_sessions WHERE project_id = ? ORDER BY created_at DESC LIMIT 15');
             $sStmt->execute([$id]);
 
+            $cStmt = $db->prepare('SELECT id, name, role, context, phone_or_handle, last_contacted FROM contacts WHERE user_id = ? AND project_id = ? ORDER BY name ASC');
+            $cStmt->execute([$userId, $id]);
+
+            $lStmt = $db->prepare('SELECT id, type, amount_inr, category, title, status, entry_date FROM ledger_entries WHERE user_id = ? AND project_id = ? ORDER BY entry_date DESC');
+            $lStmt->execute([$userId, $id]);
+
+            $vStmt = $db->prepare('SELECT id, title, type, tags, updated_at FROM vault_snippets WHERE user_id = ? AND project_id = ? ORDER BY updated_at DESC');
+            $vStmt->execute([$userId, $id]);
+
             return [
                 'project' => $project,
                 'milestones' => $milestones,
                 'parts' => $pStmt->fetchAll(),
                 'recent_sessions' => $sStmt->fetchAll(),
+                'contacts' => $cStmt->fetchAll(),
+                'ledger_entries' => $lStmt->fetchAll(),
+                'vault_snippets' => $vStmt->fetchAll(),
             ];
         }
 
@@ -2053,6 +2436,526 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
                 return ['logged' => $s->fetch()];
             }
             throw new InvalidArgumentException('No matching sleep log found. Log bedtime first with log_sleep_time.');
+        }
+
+        // --- CONTACTS ---
+        case 'list_contacts': {
+            $context = (string)($args['context'] ?? 'all');
+            $projectId = trim((string)($args['project_id'] ?? ''));
+            $search = trim((string)($args['search'] ?? ''));
+
+            $sql = 'SELECT c.*, p.name as project_name FROM contacts c LEFT JOIN projects p ON c.project_id = p.id WHERE c.user_id = ?';
+            $params = [$userId];
+            if ($context !== 'all' && in_array($context, ['syntista', 'freelance', 'college', 'personal'], true)) {
+                $sql .= ' AND c.context = ?';
+                $params[] = $context;
+            }
+            if ($projectId !== '') {
+                $sql .= ' AND c.project_id = ?';
+                $params[] = $projectId;
+            }
+            if ($search !== '') {
+                $like = '%' . $search . '%';
+                $sql .= ' AND (c.name LIKE ? OR c.role LIKE ? OR c.phone_or_handle LIKE ? OR c.notes LIKE ?)';
+                array_push($params, $like, $like, $like, $like);
+            }
+            $sql .= ' ORDER BY c.name ASC LIMIT 100';
+
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            return ['contacts' => $stmt->fetchAll()];
+        }
+
+        case 'create_contact': {
+            $cName = trim((string)($args['name'] ?? ''));
+            if ($cName === '') throw new InvalidArgumentException('name is required.');
+            $role = !empty($args['role']) ? trim((string)$args['role']) : null;
+            $context = in_array($args['context'] ?? '', ['syntista', 'freelance', 'college', 'personal'], true) ? (string)$args['context'] : 'personal';
+            $handle = !empty($args['phone_or_handle']) ? trim((string)$args['phone_or_handle']) : null;
+            $projectId = !empty($args['project_id']) ? trim((string)$args['project_id']) : null;
+            $notes = !empty($args['notes']) ? trim((string)$args['notes']) : null;
+            $lastContacted = !empty($args['last_contacted']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$args['last_contacted']) ? (string)$args['last_contacted'] : null;
+
+            if ($projectId !== null) {
+                $chk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ? LIMIT 1');
+                $chk->execute([$projectId, $userId]);
+                if (!$chk->fetch()) throw new InvalidArgumentException('Invalid project_id.');
+            }
+
+            $cid = Database::uuid();
+            $db->prepare('INSERT INTO contacts (id, user_id, name, role, context, phone_or_handle, project_id, notes, last_contacted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$cid, $userId, $cName, $role, $context, $handle, $projectId, $notes, $lastContacted, $now, $now]);
+
+            $stmt = $db->prepare('SELECT c.*, p.name as project_name FROM contacts c LEFT JOIN projects p ON c.project_id = p.id WHERE c.id = ?');
+            $stmt->execute([$cid]);
+            return ['created' => $stmt->fetch()];
+        }
+
+        case 'update_contact': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT * FROM contacts WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new InvalidArgumentException('Contact not found.');
+
+            $cName = array_key_exists('name', $args) ? trim((string)$args['name']) : $existing['name'];
+            if ($cName === '') throw new InvalidArgumentException('name cannot be empty.');
+            $role = array_key_exists('role', $args) ? (trim((string)$args['role']) ?: null) : $existing['role'];
+            $context = in_array($args['context'] ?? '', ['syntista', 'freelance', 'college', 'personal'], true) ? (string)$args['context'] : $existing['context'];
+            $handle = array_key_exists('phone_or_handle', $args) ? (trim((string)$args['phone_or_handle']) ?: null) : $existing['phone_or_handle'];
+            $projectId = array_key_exists('project_id', $args) ? (!empty($args['project_id']) ? trim((string)$args['project_id']) : null) : $existing['project_id'];
+            if ($projectId !== null) {
+                $chk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ? LIMIT 1');
+                $chk->execute([$projectId, $userId]);
+                if (!$chk->fetch()) throw new InvalidArgumentException('Invalid project_id.');
+            }
+            $notes = array_key_exists('notes', $args) ? (trim((string)$args['notes']) ?: null) : $existing['notes'];
+            $lastContacted = array_key_exists('last_contacted', $args)
+                ? (preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string)$args['last_contacted'])) ? trim((string)$args['last_contacted']) : null)
+                : $existing['last_contacted'];
+
+            $db->prepare('UPDATE contacts SET name = ?, role = ?, context = ?, phone_or_handle = ?, project_id = ?, notes = ?, last_contacted = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$cName, $role, $context, $handle, $projectId, $notes, $lastContacted, $now, $id, $userId]);
+
+            $outStmt = $db->prepare('SELECT c.*, p.name as project_name FROM contacts c LEFT JOIN projects p ON c.project_id = p.id WHERE c.id = ?');
+            $outStmt->execute([$id]);
+            return ['updated' => $outStmt->fetch()];
+        }
+
+        case 'delete_contact': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('DELETE FROM contacts WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            return ['deleted' => $stmt->rowCount() > 0, 'id' => $id];
+        }
+
+        // --- FINANCES / LEDGER (INR) ---
+        case 'list_ledger': {
+            $type = (string)($args['type'] ?? 'all');
+            $status = (string)($args['status'] ?? 'all');
+            $projectId = trim((string)($args['project_id'] ?? ''));
+            $month = trim((string)($args['month'] ?? ''));
+
+            $sql = 'SELECT l.*, p.name as project_name FROM ledger_entries l LEFT JOIN projects p ON l.project_id = p.id WHERE l.user_id = ?';
+            $params = [$userId];
+            if ($type !== 'all' && in_array($type, ['income', 'expense', 'receivable'], true)) {
+                $sql .= ' AND l.type = ?';
+                $params[] = $type;
+            }
+            if ($status !== 'all' && in_array($status, ['paid', 'pending'], true)) {
+                $sql .= ' AND l.status = ?';
+                $params[] = $status;
+            }
+            if ($projectId !== '') {
+                $sql .= ' AND l.project_id = ?';
+                $params[] = $projectId;
+            }
+            if (preg_match('/^\d{4}-\d{2}$/', $month)) {
+                $sql .= ' AND substr(l.entry_date, 1, 7) = ?';
+                $params[] = $month;
+            }
+            $sql .= ' ORDER BY l.entry_date DESC, l.created_at DESC LIMIT 200';
+
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            $entries = $stmt->fetchAll();
+
+            $totIncome = 0.0;
+            $totExpense = 0.0;
+            $pendingRec = 0.0;
+            foreach ($entries as &$eRow) {
+                $amt = (float)$eRow['amount_inr'];
+                $eRow['amount_inr'] = round($amt, 2);
+                if ($eRow['type'] === 'income') {
+                    $totIncome += $amt;
+                } elseif ($eRow['type'] === 'expense') {
+                    $totExpense += $amt;
+                } elseif ($eRow['type'] === 'receivable') {
+                    if ($eRow['status'] === 'paid') {
+                        $totIncome += $amt;
+                    } else {
+                        $pendingRec += $amt;
+                    }
+                }
+            }
+            unset($eRow);
+
+            return [
+                'entries' => $entries,
+                'summary' => [
+                    'total_income_inr' => round($totIncome, 2),
+                    'total_expense_inr' => round($totExpense, 2),
+                    'pending_receivables_inr' => round($pendingRec, 2),
+                    'net_inr' => round($totIncome - $totExpense, 2),
+                ],
+            ];
+        }
+
+        case 'create_ledger_entry': {
+            $type = (string)($args['type'] ?? '');
+            if (!in_array($type, ['income', 'expense', 'receivable'], true)) {
+                throw new InvalidArgumentException('type must be income, expense, or receivable.');
+            }
+            if (!isset($args['amount_inr']) || !is_numeric($args['amount_inr'])) {
+                throw new InvalidArgumentException('amount_inr is required and must be numeric.');
+            }
+            $amount = round((float)$args['amount_inr'], 2);
+            $category = trim((string)($args['category'] ?? ''));
+            $title = trim((string)($args['title'] ?? ''));
+            if ($category === '' || $title === '') {
+                throw new InvalidArgumentException('category and title are required.');
+            }
+            $projectId = !empty($args['project_id']) ? trim((string)$args['project_id']) : null;
+            if ($projectId !== null) {
+                $chk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ? LIMIT 1');
+                $chk->execute([$projectId, $userId]);
+                if (!$chk->fetch()) throw new InvalidArgumentException('Invalid project_id.');
+            }
+            $defaultStatus = $type === 'receivable' ? 'pending' : 'paid';
+            $status = in_array($args['status'] ?? '', ['paid', 'pending'], true) ? (string)$args['status'] : $defaultStatus;
+            $entryDate = !empty($args['entry_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$args['entry_date']) ? (string)$args['entry_date'] : $today;
+            $notes = !empty($args['notes']) ? trim((string)$args['notes']) : null;
+
+            $lid = Database::uuid();
+            $db->prepare('INSERT INTO ledger_entries (id, user_id, type, amount_inr, category, title, project_id, status, entry_date, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$lid, $userId, $type, $amount, $category, $title, $projectId, $status, $entryDate, $notes, $now, $now]);
+
+            $stmt = $db->prepare('SELECT l.*, p.name as project_name FROM ledger_entries l LEFT JOIN projects p ON l.project_id = p.id WHERE l.id = ?');
+            $stmt->execute([$lid]);
+            return ['created' => $stmt->fetch()];
+        }
+
+        case 'update_ledger_entry': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT * FROM ledger_entries WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new InvalidArgumentException('Ledger entry not found.');
+
+            $type = in_array($args['type'] ?? '', ['income', 'expense', 'receivable'], true) ? (string)$args['type'] : $existing['type'];
+            $status = in_array($args['status'] ?? '', ['paid', 'pending'], true) ? (string)$args['status'] : $existing['status'];
+            $amount = array_key_exists('amount_inr', $args) ? round((float)$args['amount_inr'], 2) : (float)$existing['amount_inr'];
+            $category = array_key_exists('category', $args) ? trim((string)$args['category']) : $existing['category'];
+            $title = array_key_exists('title', $args) ? trim((string)$args['title']) : $existing['title'];
+            if ($category === '' || $title === '') throw new InvalidArgumentException('category and title cannot be empty.');
+            $projectId = array_key_exists('project_id', $args) ? (!empty($args['project_id']) ? trim((string)$args['project_id']) : null) : $existing['project_id'];
+            if ($projectId !== null) {
+                $chk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ? LIMIT 1');
+                $chk->execute([$projectId, $userId]);
+                if (!$chk->fetch()) throw new InvalidArgumentException('Invalid project_id.');
+            }
+            $entryDate = !empty($args['entry_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$args['entry_date']) ? (string)$args['entry_date'] : $existing['entry_date'];
+            $notes = array_key_exists('notes', $args) ? (trim((string)$args['notes']) ?: null) : $existing['notes'];
+
+            $db->prepare('UPDATE ledger_entries SET type = ?, amount_inr = ?, category = ?, title = ?, project_id = ?, status = ?, entry_date = ?, notes = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$type, $amount, $category, $title, $projectId, $status, $entryDate, $notes, $now, $id, $userId]);
+
+            $outStmt = $db->prepare('SELECT l.*, p.name as project_name FROM ledger_entries l LEFT JOIN projects p ON l.project_id = p.id WHERE l.id = ?');
+            $outStmt->execute([$id]);
+            return ['updated' => $outStmt->fetch()];
+        }
+
+        case 'delete_ledger_entry': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('DELETE FROM ledger_entries WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            return ['deleted' => $stmt->rowCount() > 0, 'id' => $id];
+        }
+
+        // --- VAULT SNIPPETS ---
+        case 'search_vault': {
+            $query = trim((string)($args['query'] ?? ''));
+            $type = (string)($args['type'] ?? 'all');
+            $projectId = trim((string)($args['project_id'] ?? ''));
+
+            $sql = 'SELECT v.*, p.name as project_name FROM vault_snippets v LEFT JOIN projects p ON v.project_id = p.id WHERE v.user_id = ?';
+            $params = [$userId];
+            if ($type !== 'all' && in_array($type, ['env_var', 'ssh_command', 'sql_snippet', 'credential_ref', 'architecture_note'], true)) {
+                $sql .= ' AND v.type = ?';
+                $params[] = $type;
+            }
+            if ($projectId !== '') {
+                $sql .= ' AND v.project_id = ?';
+                $params[] = $projectId;
+            }
+            if ($query !== '') {
+                $like = '%' . $query . '%';
+                $sql .= ' AND (v.title LIKE ? OR v.tags LIKE ? OR v.content LIKE ?)';
+                array_push($params, $like, $like, $like);
+            }
+            $sql .= ' ORDER BY v.updated_at DESC LIMIT 100';
+
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            return ['snippets' => $stmt->fetchAll()];
+        }
+
+        case 'create_vault_snippet': {
+            $title = trim((string)($args['title'] ?? ''));
+            $type = (string)($args['type'] ?? '');
+            $content = (string)($args['content'] ?? '');
+            if ($title === '' || trim($content) === '') {
+                throw new InvalidArgumentException('title and content are required.');
+            }
+            if (!in_array($type, ['env_var', 'ssh_command', 'sql_snippet', 'credential_ref', 'architecture_note'], true)) {
+                throw new InvalidArgumentException('type must be env_var, ssh_command, sql_snippet, credential_ref, or architecture_note.');
+            }
+            $projectId = !empty($args['project_id']) ? trim((string)$args['project_id']) : null;
+            if ($projectId !== null) {
+                $chk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ? LIMIT 1');
+                $chk->execute([$projectId, $userId]);
+                if (!$chk->fetch()) throw new InvalidArgumentException('Invalid project_id.');
+            }
+            $tags = !empty($args['tags']) ? trim((string)$args['tags']) : null;
+
+            $vid = Database::uuid();
+            $db->prepare('INSERT INTO vault_snippets (id, user_id, title, type, project_id, content, tags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$vid, $userId, $title, $type, $projectId, $content, $tags, $now, $now]);
+
+            $stmt = $db->prepare('SELECT v.*, p.name as project_name FROM vault_snippets v LEFT JOIN projects p ON v.project_id = p.id WHERE v.id = ?');
+            $stmt->execute([$vid]);
+            return ['created' => $stmt->fetch()];
+        }
+
+        case 'update_vault_snippet': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT * FROM vault_snippets WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new InvalidArgumentException('Vault snippet not found.');
+
+            $title = array_key_exists('title', $args) ? trim((string)$args['title']) : $existing['title'];
+            if ($title === '') throw new InvalidArgumentException('title cannot be empty.');
+            $type = in_array($args['type'] ?? '', ['env_var', 'ssh_command', 'sql_snippet', 'credential_ref', 'architecture_note'], true) ? (string)$args['type'] : $existing['type'];
+            $content = array_key_exists('content', $args) ? (string)$args['content'] : $existing['content'];
+            if (trim($content) === '') throw new InvalidArgumentException('content cannot be empty.');
+            $projectId = array_key_exists('project_id', $args) ? (!empty($args['project_id']) ? trim((string)$args['project_id']) : null) : $existing['project_id'];
+            if ($projectId !== null) {
+                $chk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ? LIMIT 1');
+                $chk->execute([$projectId, $userId]);
+                if (!$chk->fetch()) throw new InvalidArgumentException('Invalid project_id.');
+            }
+            $tags = array_key_exists('tags', $args) ? (trim((string)$args['tags']) ?: null) : $existing['tags'];
+
+            $db->prepare('UPDATE vault_snippets SET title = ?, type = ?, project_id = ?, content = ?, tags = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$title, $type, $projectId, $content, $tags, $now, $id, $userId]);
+
+            $outStmt = $db->prepare('SELECT v.*, p.name as project_name FROM vault_snippets v LEFT JOIN projects p ON v.project_id = p.id WHERE v.id = ?');
+            $outStmt->execute([$id]);
+            return ['updated' => $outStmt->fetch()];
+        }
+
+        case 'delete_vault_snippet': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('DELETE FROM vault_snippets WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            return ['deleted' => $stmt->rowCount() > 0, 'id' => $id];
+        }
+
+        // --- DAILY JOURNAL LOGS ---
+        case 'list_daily_logs': {
+            $date = trim((string)($args['date'] ?? ''));
+            $limit = max(1, min(90, (int)($args['limit'] ?? 14)));
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+                $stmt = $db->prepare('SELECT * FROM daily_logs WHERE user_id = ? AND log_date = ? LIMIT 1');
+                $stmt->execute([$userId, $date]);
+                return ['daily_logs' => $stmt->fetchAll()];
+            }
+            $stmt = $db->prepare("SELECT * FROM daily_logs WHERE user_id = ? ORDER BY log_date DESC LIMIT {$limit}");
+            $stmt->execute([$userId]);
+            return ['daily_logs' => $stmt->fetchAll()];
+        }
+
+        case 'upsert_daily_log': {
+            $logDate = !empty($args['log_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$args['log_date']) ? (string)$args['log_date'] : $today;
+            $energy = (int)($args['energy_level'] ?? 0);
+            if ($energy < 1 || $energy > 5) {
+                throw new InvalidArgumentException('energy_level must be an integer from 1 to 5.');
+            }
+            $win = array_key_exists('win_of_the_day', $args) ? (trim((string)$args['win_of_the_day']) ?: null) : null;
+            $blocker = array_key_exists('blocker', $args) ? (trim((string)$args['blocker']) ?: null) : null;
+            $reflection = array_key_exists('reflection', $args) ? (trim((string)$args['reflection']) ?: null) : null;
+
+            $chk = $db->prepare('SELECT * FROM daily_logs WHERE user_id = ? AND log_date = ? LIMIT 1');
+            $chk->execute([$userId, $logDate]);
+            $existing = $chk->fetch();
+
+            if ($existing) {
+                $finalWin = array_key_exists('win_of_the_day', $args) ? $win : $existing['win_of_the_day'];
+                $finalBlocker = array_key_exists('blocker', $args) ? $blocker : $existing['blocker'];
+                $finalRef = array_key_exists('reflection', $args) ? $reflection : $existing['reflection'];
+                $db->prepare('UPDATE daily_logs SET energy_level = ?, win_of_the_day = ?, blocker = ?, reflection = ?, updated_at = ? WHERE id = ?')
+                   ->execute([$energy, $finalWin, $finalBlocker, $finalRef, $now, $existing['id']]);
+                $did = $existing['id'];
+            } else {
+                $did = Database::uuid();
+                $db->prepare('INSERT INTO daily_logs (id, user_id, log_date, energy_level, win_of_the_day, blocker, reflection, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                   ->execute([$did, $userId, $logDate, $energy, $win, $blocker, $reflection, $now, $now]);
+            }
+
+            $outStmt = $db->prepare('SELECT * FROM daily_logs WHERE id = ?');
+            $outStmt->execute([$did]);
+            return ['upserted' => $outStmt->fetch(), 'action' => $existing ? 'updated' : 'created'];
+        }
+
+        // --- ACADEMIC TRACKER (IGNOU BCA) ---
+        case 'list_academic_items': {
+            $semester = isset($args['semester']) && $args['semester'] !== '' ? (int)$args['semester'] : null;
+            $status = (string)($args['status'] ?? 'all');
+            $itemType = (string)($args['item_type'] ?? 'all');
+
+            $sql = 'SELECT * FROM academic_tracker WHERE user_id = ?';
+            $params = [$userId];
+            if ($semester !== null && $semester > 0) {
+                $sql .= ' AND semester = ?';
+                $params[] = $semester;
+            }
+            if ($status !== 'all' && in_array($status, ['pending', 'in_progress', 'submitted', 'completed', 'graded'], true)) {
+                $sql .= ' AND status = ?';
+                $params[] = $status;
+            }
+            if ($itemType !== 'all' && in_array($itemType, ['assignment', 'lab', 'exam', 're_registration'], true)) {
+                $sql .= ' AND item_type = ?';
+                $params[] = $itemType;
+            }
+            $sql .= ' ORDER BY semester ASC, CASE WHEN due_date IS NULL THEN 1 ELSE 0 END, due_date ASC, course_code ASC LIMIT 150';
+
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            return ['academic_items' => $stmt->fetchAll()];
+        }
+
+        case 'create_academic_item': {
+            $courseCode = strtoupper(trim((string)($args['course_code'] ?? '')));
+            $itemType = (string)($args['item_type'] ?? '');
+            if ($courseCode === '') throw new InvalidArgumentException('course_code is required.');
+            if (!in_array($itemType, ['assignment', 'lab', 'exam', 're_registration'], true)) {
+                throw new InvalidArgumentException('item_type must be assignment, lab, exam, or re_registration.');
+            }
+            $courseTitle = !empty($args['course_title']) ? trim((string)$args['course_title']) : null;
+            $semester = max(1, min(12, (int)($args['semester'] ?? 1)));
+            $dueDate = !empty($args['due_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$args['due_date']) ? (string)$args['due_date'] : null;
+            $status = in_array($args['status'] ?? '', ['pending', 'in_progress', 'submitted', 'completed', 'graded'], true) ? (string)$args['status'] : 'pending';
+            $score = !empty($args['score']) ? trim((string)$args['score']) : null;
+            $notes = !empty($args['notes']) ? trim((string)$args['notes']) : null;
+
+            $aid = Database::uuid();
+            $db->prepare('INSERT INTO academic_tracker (id, user_id, course_code, course_title, semester, item_type, due_date, status, score, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$aid, $userId, $courseCode, $courseTitle, $semester, $itemType, $dueDate, $status, $score, $notes, $now, $now]);
+
+            $stmt = $db->prepare('SELECT * FROM academic_tracker WHERE id = ?');
+            $stmt->execute([$aid]);
+            return ['created' => $stmt->fetch()];
+        }
+
+        case 'update_academic_item': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT * FROM academic_tracker WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new InvalidArgumentException('Academic item not found.');
+
+            $courseCode = array_key_exists('course_code', $args) ? strtoupper(trim((string)$args['course_code'])) : $existing['course_code'];
+            if ($courseCode === '') throw new InvalidArgumentException('course_code cannot be empty.');
+            $courseTitle = array_key_exists('course_title', $args) ? (trim((string)$args['course_title']) ?: null) : $existing['course_title'];
+            $semester = array_key_exists('semester', $args) ? max(1, min(12, (int)$args['semester'])) : (int)$existing['semester'];
+            $itemType = in_array($args['item_type'] ?? '', ['assignment', 'lab', 'exam', 're_registration'], true) ? (string)$args['item_type'] : $existing['item_type'];
+            $dueDate = array_key_exists('due_date', $args)
+                ? (preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string)$args['due_date'])) ? trim((string)$args['due_date']) : null)
+                : $existing['due_date'];
+            $status = in_array($args['status'] ?? '', ['pending', 'in_progress', 'submitted', 'completed', 'graded'], true) ? (string)$args['status'] : $existing['status'];
+            $score = array_key_exists('score', $args) ? (trim((string)$args['score']) ?: null) : $existing['score'];
+            $notes = array_key_exists('notes', $args) ? (trim((string)$args['notes']) ?: null) : $existing['notes'];
+
+            $db->prepare('UPDATE academic_tracker SET course_code = ?, course_title = ?, semester = ?, item_type = ?, due_date = ?, status = ?, score = ?, notes = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$courseCode, $courseTitle, $semester, $itemType, $dueDate, $status, $score, $notes, $now, $id, $userId]);
+
+            $stmt->execute([$id, $userId]);
+            return ['updated' => $stmt->fetch()];
+        }
+
+        case 'delete_academic_item': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('DELETE FROM academic_tracker WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            return ['deleted' => $stmt->rowCount() > 0, 'id' => $id];
+        }
+
+        // --- MAINTENANCE LOGS (PHYSICAL ASSETS & VEHICLES) ---
+        case 'list_maintenance_logs': {
+            $asset = trim((string)($args['asset_name'] ?? ''));
+            $upcomingOnly = !empty($args['upcoming_only']);
+
+            $sql = 'SELECT * FROM maintenance_logs WHERE user_id = ?';
+            $params = [$userId];
+            if ($asset !== '') {
+                $sql .= ' AND asset_name LIKE ?';
+                $params[] = '%' . $asset . '%';
+            }
+            if ($upcomingOnly) {
+                $sql .= ' AND next_due_date IS NOT NULL ORDER BY next_due_date ASC LIMIT 100';
+            } else {
+                $sql .= ' ORDER BY performed_date DESC, created_at DESC LIMIT 100';
+            }
+
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            return ['maintenance_logs' => $stmt->fetchAll()];
+        }
+
+        case 'create_maintenance_log': {
+            $assetName = trim((string)($args['asset_name'] ?? ''));
+            $serviceType = trim((string)($args['service_type'] ?? ''));
+            if ($assetName === '' || $serviceType === '') {
+                throw new InvalidArgumentException('asset_name and service_type are required.');
+            }
+            $metric = !empty($args['odometer_or_metric']) ? trim((string)$args['odometer_or_metric']) : null;
+            $performed = !empty($args['performed_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$args['performed_date']) ? (string)$args['performed_date'] : $today;
+            $nextDue = !empty($args['next_due_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$args['next_due_date']) ? (string)$args['next_due_date'] : null;
+            $cost = isset($args['cost_inr']) && $args['cost_inr'] !== '' && is_numeric($args['cost_inr']) ? round((float)$args['cost_inr'], 2) : null;
+            $notes = !empty($args['notes']) ? trim((string)$args['notes']) : null;
+
+            $mid = Database::uuid();
+            $db->prepare('INSERT INTO maintenance_logs (id, user_id, asset_name, service_type, odometer_or_metric, performed_date, next_due_date, cost_inr, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$mid, $userId, $assetName, $serviceType, $metric, $performed, $nextDue, $cost, $notes, $now, $now]);
+
+            $stmt = $db->prepare('SELECT * FROM maintenance_logs WHERE id = ?');
+            $stmt->execute([$mid]);
+            return ['created' => $stmt->fetch()];
+        }
+
+        case 'update_maintenance_log': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('SELECT * FROM maintenance_logs WHERE id = ? AND user_id = ? LIMIT 1');
+            $stmt->execute([$id, $userId]);
+            $existing = $stmt->fetch();
+            if (!$existing) throw new InvalidArgumentException('Maintenance log not found.');
+
+            $assetName = array_key_exists('asset_name', $args) ? trim((string)$args['asset_name']) : $existing['asset_name'];
+            $serviceType = array_key_exists('service_type', $args) ? trim((string)$args['service_type']) : $existing['service_type'];
+            if ($assetName === '' || $serviceType === '') throw new InvalidArgumentException('asset_name and service_type cannot be empty.');
+            $metric = array_key_exists('odometer_or_metric', $args) ? (trim((string)$args['odometer_or_metric']) ?: null) : $existing['odometer_or_metric'];
+            $performed = !empty($args['performed_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$args['performed_date']) ? (string)$args['performed_date'] : $existing['performed_date'];
+            $nextDue = array_key_exists('next_due_date', $args)
+                ? (preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string)$args['next_due_date'])) ? trim((string)$args['next_due_date']) : null)
+                : $existing['next_due_date'];
+            $cost = array_key_exists('cost_inr', $args)
+                ? ($args['cost_inr'] !== null && $args['cost_inr'] !== '' && is_numeric($args['cost_inr']) ? round((float)$args['cost_inr'], 2) : null)
+                : $existing['cost_inr'];
+            $notes = array_key_exists('notes', $args) ? (trim((string)$args['notes']) ?: null) : $existing['notes'];
+
+            $db->prepare('UPDATE maintenance_logs SET asset_name = ?, service_type = ?, odometer_or_metric = ?, performed_date = ?, next_due_date = ?, cost_inr = ?, notes = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$assetName, $serviceType, $metric, $performed, $nextDue, $cost, $notes, $now, $id, $userId]);
+
+            $stmt->execute([$id, $userId]);
+            return ['updated' => $stmt->fetch()];
+        }
+
+        case 'delete_maintenance_log': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('DELETE FROM maintenance_logs WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            return ['deleted' => $stmt->rowCount() > 0, 'id' => $id];
         }
 
         default:

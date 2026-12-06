@@ -117,6 +117,54 @@ $allNavItems = [
         'url' => 'analytics.php',
         'badge' => null
     ],
+    [
+        'id' => 'contacts',
+        'feature' => 'contacts',
+        'label' => 'Contacts',
+        'icon' => 'users',
+        'url' => 'contacts.php',
+        'badge' => null
+    ],
+    [
+        'id' => 'ledger',
+        'feature' => 'ledger',
+        'label' => 'Ledger (INR)',
+        'icon' => 'indian-rupee',
+        'url' => 'ledger.php',
+        'badge' => null
+    ],
+    [
+        'id' => 'vault',
+        'feature' => 'vault',
+        'label' => 'Vault & Snippets',
+        'icon' => 'terminal',
+        'url' => 'vault.php',
+        'badge' => null
+    ],
+    [
+        'id' => 'journal',
+        'feature' => 'journal',
+        'label' => 'Daily Journal',
+        'icon' => 'notebook-pen',
+        'url' => 'journal.php',
+        'badge' => null
+    ],
+    [
+        'id' => 'academics',
+        'feature' => 'academics',
+        'label' => 'Academics (BCA)',
+        'icon' => 'book-marked',
+        'url' => 'academics.php',
+        'badge' => null
+    ],
+    [
+        'id' => 'maintenance',
+        'feature' => 'maintenance',
+        'label' => 'Maintenance',
+        'icon' => 'wrench',
+        'url' => 'maintenance.php',
+        'badge' => null
+    ],
 ];
 
 $navItems = array_values(array_filter($allNavItems, function ($item) use ($userFeatures) {

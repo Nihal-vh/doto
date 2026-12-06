@@ -73,7 +73,8 @@ class Database
             $hasProjectScope = (bool)$pdo->query("SHOW COLUMNS FROM `projects` LIKE 'project_scope'")->fetchColumn();
             $hasTopicPhase = (bool)$pdo->query("SHOW COLUMNS FROM `learning_topics` LIKE 'phase'")->fetchColumn();
             $hasPushSubs = (bool)$pdo->query("SHOW TABLES LIKE 'push_subscriptions'")->fetchColumn();
-            if ($hasIdeas && $hasOAuth && $hasHabits && $hasSleep && $hasWakeTime && $hasProjectType && $hasProjectScope && $hasTopicPhase && $hasPushSubs) {
+            $hasDomainModules = (bool)$pdo->query("SHOW TABLES LIKE 'maintenance_logs'")->fetchColumn();
+            if ($hasIdeas && $hasOAuth && $hasHabits && $hasSleep && $hasWakeTime && $hasProjectType && $hasProjectScope && $hasTopicPhase && $hasPushSubs && $hasDomainModules) {
                 return;
             }
             if (!$hasTopicPhase) {
@@ -242,6 +243,15 @@ class Database
               KEY `idx_push_user` (`user_id`),
               CONSTRAINT `fk_push_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            if (!$hasDomainModules) {
+                $migPath = __DIR__ . '/migrations/002_add_domain_modules.sql';
+                if (is_file($migPath)) {
+                    $migSql = file_get_contents($migPath);
+                    if ($migSql) {
+                        $pdo->exec($migSql);
+                    }
+                }
+            }
         } catch (Throwable $e) {
             error_log('MySQL schema auto-migration warning: ' . $e->getMessage());
         }
@@ -303,6 +313,13 @@ class Database
           FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
         )");
         $pdo->exec("CREATE INDEX IF NOT EXISTS idx_push_user ON push_subscriptions (user_id)");
+        $hasMaintenanceSqlite = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='maintenance_logs'")->fetchColumn();
+        if (!$hasMaintenanceSqlite && is_file($schemaPath)) {
+            $sql = file_get_contents($schemaPath);
+            if ($sql) {
+                $pdo->exec($sql);
+            }
+        }
         $topicCols = $pdo->query("PRAGMA table_info(learning_topics)")->fetchAll(PDO::FETCH_COLUMN, 1);
         if (!empty($topicCols)) {
             if (!in_array('phase', $topicCols, true)) {

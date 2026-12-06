@@ -315,3 +315,117 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_push_user ON push_subscriptions (user_id);
+
+CREATE TABLE IF NOT EXISTS contacts (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  role TEXT DEFAULT NULL,
+  context TEXT NOT NULL DEFAULT 'personal',
+  phone_or_handle TEXT DEFAULT NULL,
+  project_id TEXT DEFAULT NULL,
+  notes TEXT DEFAULT NULL,
+  last_contacted DATE DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+  FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_contacts_user ON contacts (user_id, context);
+CREATE INDEX IF NOT EXISTS idx_contacts_project ON contacts (project_id);
+
+CREATE TABLE IF NOT EXISTS project_contacts (
+  id TEXT PRIMARY KEY NOT NULL,
+  project_id TEXT NOT NULL,
+  contact_id TEXT NOT NULL,
+  relationship_note TEXT DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (project_id, contact_id),
+  FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
+  FOREIGN KEY (contact_id) REFERENCES contacts (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS ledger_entries (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  type TEXT NOT NULL,
+  amount_inr REAL NOT NULL,
+  category TEXT NOT NULL,
+  title TEXT NOT NULL,
+  project_id TEXT DEFAULT NULL,
+  status TEXT NOT NULL DEFAULT 'paid',
+  entry_date DATE NOT NULL,
+  notes TEXT DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+  FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ledger_user_date ON ledger_entries (user_id, entry_date);
+CREATE INDEX IF NOT EXISTS idx_ledger_user_type_status ON ledger_entries (user_id, type, status);
+
+CREATE TABLE IF NOT EXISTS vault_snippets (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  type TEXT NOT NULL,
+  project_id TEXT DEFAULT NULL,
+  content TEXT NOT NULL,
+  tags TEXT DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+  FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_vault_user_type ON vault_snippets (user_id, type);
+CREATE INDEX IF NOT EXISTS idx_vault_title_tags ON vault_snippets (title, tags);
+
+CREATE TABLE IF NOT EXISTS daily_logs (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  log_date DATE NOT NULL,
+  energy_level INTEGER NOT NULL,
+  win_of_the_day TEXT DEFAULT NULL,
+  blocker TEXT DEFAULT NULL,
+  reflection TEXT DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (user_id, log_date),
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_daily_logs_user ON daily_logs (user_id, log_date);
+
+CREATE TABLE IF NOT EXISTS academic_tracker (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  course_code TEXT NOT NULL,
+  course_title TEXT DEFAULT NULL,
+  semester INTEGER NOT NULL DEFAULT 1,
+  item_type TEXT NOT NULL,
+  due_date DATE DEFAULT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  score TEXT DEFAULT NULL,
+  notes TEXT DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_academic_user_sem ON academic_tracker (user_id, semester, status);
+CREATE INDEX IF NOT EXISTS idx_academic_due ON academic_tracker (user_id, due_date);
+
+CREATE TABLE IF NOT EXISTS maintenance_logs (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  asset_name TEXT NOT NULL,
+  service_type TEXT NOT NULL,
+  odometer_or_metric TEXT DEFAULT NULL,
+  performed_date DATE NOT NULL,
+  next_due_date DATE DEFAULT NULL,
+  cost_inr REAL DEFAULT NULL,
+  notes TEXT DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_maintenance_user_asset ON maintenance_logs (user_id, asset_name);
+CREATE INDEX IF NOT EXISTS idx_maintenance_due ON maintenance_logs (user_id, next_due_date);

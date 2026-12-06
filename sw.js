@@ -23,6 +23,12 @@ const PREWARM_ROUTES = [
     './readings.php',
     './learning.php',
     './analytics.php',
+    './contacts.php',
+    './ledger.php',
+    './vault.php',
+    './journal.php',
+    './academics.php',
+    './maintenance.php',
     './profile.php',
 ];
 

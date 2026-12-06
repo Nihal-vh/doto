@@ -380,6 +380,48 @@ require_once __DIR__ . '/includes/layout-start.php';
                                 'title' => 'Analytics & Velocity',
                                 'desc' => 'Streaks, 12-week heatmap, and 7-day execution chart.',
                             ],
+                            [
+                                'key' => 'contacts',
+                                'field' => 'feat_contacts',
+                                'icon' => 'users',
+                                'title' => 'Contacts & Stakeholders',
+                                'desc' => 'Track co-founders, freelance clients, college, and personal contacts.',
+                            ],
+                            [
+                                'key' => 'ledger',
+                                'field' => 'feat_ledger',
+                                'icon' => 'indian-rupee',
+                                'title' => 'Finances & INR Ledger',
+                                'desc' => 'Track income, expenses, pending receivables, and project P&L in INR.',
+                            ],
+                            [
+                                'key' => 'vault',
+                                'field' => 'feat_vault',
+                                'icon' => 'terminal',
+                                'title' => 'Vault & Snippets',
+                                'desc' => 'Store deploy commands, env refs, SQL snippets, and architecture notes.',
+                            ],
+                            [
+                                'key' => 'journal',
+                                'field' => 'feat_journal',
+                                'icon' => 'notebook-pen',
+                                'title' => 'Daily Journal & Energy',
+                                'desc' => 'Daily energy ratings (1-5), win of the day, blockers, and reflections.',
+                            ],
+                            [
+                                'key' => 'academics',
+                                'field' => 'feat_academics',
+                                'icon' => 'book-marked',
+                                'title' => 'Academics (IGNOU BCA)',
+                                'desc' => 'Track semester assignments, labs, exams, and scores.',
+                            ],
+                            [
+                                'key' => 'maintenance',
+                                'field' => 'feat_maintenance',
+                                'icon' => 'wrench',
+                                'title' => 'Asset & Vehicle Maintenance',
+                                'desc' => 'Track oil changes, battery health, and service due dates.',
+                            ],
                         ];
                     ?>
 

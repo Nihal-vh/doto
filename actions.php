@@ -696,8 +696,8 @@ try {
 
             if ($notifId === 'plan_tomorrow' || str_starts_with($notifId, 'plan_')) {
                 $dismissed['plan_' . $tomorrow] = true;
-            } elseif (str_starts_with($notifId, 'proj_')) {
-                $dismissed[$notifId] = time() + 86400; // Suppress project nudge for 24h
+            } elseif (str_starts_with($notifId, 'proj_') || str_starts_with($notifId, 'acad_') || str_starts_with($notifId, 'maint_')) {
+                $dismissed[$notifId] = time() + 86400; // Suppress nudge for 24h
             } elseif (
                 str_starts_with($notifId, 'habits_') ||
                 str_starts_with($notifId, 'empty_today_') ||
@@ -981,6 +981,12 @@ try {
                 'learning' => !empty($_POST['feat_learning']),
                 'readings' => !empty($_POST['feat_readings']),
                 'analytics' => !empty($_POST['feat_analytics']),
+                'contacts' => !empty($_POST['feat_contacts']),
+                'ledger' => !empty($_POST['feat_ledger']),
+                'vault' => !empty($_POST['feat_vault']),
+                'journal' => !empty($_POST['feat_journal']),
+                'academics' => !empty($_POST['feat_academics']),
+                'maintenance' => !empty($_POST['feat_maintenance']),
             ];
 
             $existing['features'] = $features;
@@ -1500,6 +1506,309 @@ try {
             $id = trim($_POST['id'] ?? '');
             $db->prepare('DELETE FROM sleep_logs WHERE id = ? AND user_id = ?')->execute([$id, $userId]);
             respond(true, 'Sleep log removed.');
+            break;
+        }
+
+        // --- CONTACTS (STAKEHOLDERS & COLLABORATORS) ---
+        case 'create_contact': {
+            $cName = trim($_POST['name'] ?? '');
+            if ($cName === '') respond(false, 'Contact name is required.');
+            $role = !empty($_POST['role']) ? trim($_POST['role']) : null;
+            $context = in_array($_POST['context'] ?? '', ['syntista', 'freelance', 'college', 'personal'], true) ? $_POST['context'] : 'personal';
+            $handle = !empty($_POST['phone_or_handle']) ? trim($_POST['phone_or_handle']) : null;
+            $projectId = !empty($_POST['project_id']) ? trim($_POST['project_id']) : null;
+            if ($projectId !== null) {
+                $pChk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ? LIMIT 1');
+                $pChk->execute([$projectId, $userId]);
+                if (!$pChk->fetch()) $projectId = null;
+            }
+            $notes = !empty($_POST['notes']) ? trim($_POST['notes']) : null;
+            $lastContacted = !empty($_POST['last_contacted']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['last_contacted']) ? $_POST['last_contacted'] : null;
+
+            $cid = Database::uuid();
+            $db->prepare('INSERT INTO contacts (id, user_id, name, role, context, phone_or_handle, project_id, notes, last_contacted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$cid, $userId, $cName, $role, $context, $handle, $projectId, $notes, $lastContacted]);
+            respond(true, 'Contact added.');
+            break;
+        }
+
+        case 'update_contact': {
+            $id = trim($_POST['id'] ?? '');
+            $cName = trim($_POST['name'] ?? '');
+            if ($id === '' || $cName === '') respond(false, 'Contact name is required.');
+            $role = !empty($_POST['role']) ? trim($_POST['role']) : null;
+            $context = in_array($_POST['context'] ?? '', ['syntista', 'freelance', 'college', 'personal'], true) ? $_POST['context'] : 'personal';
+            $handle = !empty($_POST['phone_or_handle']) ? trim($_POST['phone_or_handle']) : null;
+            $projectId = !empty($_POST['project_id']) ? trim($_POST['project_id']) : null;
+            if ($projectId !== null) {
+                $pChk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ? LIMIT 1');
+                $pChk->execute([$projectId, $userId]);
+                if (!$pChk->fetch()) $projectId = null;
+            }
+            $notes = !empty($_POST['notes']) ? trim($_POST['notes']) : null;
+            $lastContacted = !empty($_POST['last_contacted']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['last_contacted']) ? $_POST['last_contacted'] : null;
+
+            $db->prepare('UPDATE contacts SET name = ?, role = ?, context = ?, phone_or_handle = ?, project_id = ?, notes = ?, last_contacted = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$cName, $role, $context, $handle, $projectId, $notes, $lastContacted, date('Y-m-d H:i:s'), $id, $userId]);
+            respond(true, 'Contact updated.');
+            break;
+        }
+
+        case 'touch_contact': {
+            $id = trim($_POST['id'] ?? '');
+            $db->prepare('UPDATE contacts SET last_contacted = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([getTodayDate(), date('Y-m-d H:i:s'), $id, $userId]);
+            respond(true, 'Marked contacted today.');
+            break;
+        }
+
+        case 'delete_contact': {
+            $id = trim($_POST['id'] ?? '');
+            $db->prepare('DELETE FROM contacts WHERE id = ? AND user_id = ?')->execute([$id, $userId]);
+            respond(true, 'Contact removed.');
+            break;
+        }
+
+        // --- FINANCES / LEDGER (INR) ---
+        case 'create_ledger_entry': {
+            $type = in_array($_POST['type'] ?? '', ['income', 'expense', 'receivable'], true) ? $_POST['type'] : '';
+            $title = trim($_POST['title'] ?? '');
+            $category = trim($_POST['category'] ?? '');
+            $amountRaw = $_POST['amount_inr'] ?? '';
+            if ($type === '' || $title === '' || $category === '' || !is_numeric($amountRaw)) {
+                respond(false, 'Type, title, category, and INR amount are required.');
+            }
+            $amount = round((float)$amountRaw, 2);
+            $status = in_array($_POST['status'] ?? '', ['paid', 'pending'], true) ? $_POST['status'] : ($type === 'receivable' ? 'pending' : 'paid');
+            $entryDate = !empty($_POST['entry_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['entry_date']) ? $_POST['entry_date'] : getTodayDate();
+            $projectId = !empty($_POST['project_id']) ? trim($_POST['project_id']) : null;
+            if ($projectId !== null) {
+                $pChk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ? LIMIT 1');
+                $pChk->execute([$projectId, $userId]);
+                if (!$pChk->fetch()) $projectId = null;
+            }
+            $notes = !empty($_POST['notes']) ? trim($_POST['notes']) : null;
+
+            $lid = Database::uuid();
+            $db->prepare('INSERT INTO ledger_entries (id, user_id, type, amount_inr, category, title, project_id, status, entry_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$lid, $userId, $type, $amount, $category, $title, $projectId, $status, $entryDate, $notes]);
+            respond(true, 'Ledger entry saved.');
+            break;
+        }
+
+        case 'update_ledger_entry': {
+            $id = trim($_POST['id'] ?? '');
+            $type = in_array($_POST['type'] ?? '', ['income', 'expense', 'receivable'], true) ? $_POST['type'] : 'expense';
+            $title = trim($_POST['title'] ?? '');
+            $category = trim($_POST['category'] ?? '');
+            $amountRaw = $_POST['amount_inr'] ?? '';
+            if ($id === '' || $title === '' || $category === '' || !is_numeric($amountRaw)) {
+                respond(false, 'Title, category, and INR amount are required.');
+            }
+            $amount = round((float)$amountRaw, 2);
+            $status = in_array($_POST['status'] ?? '', ['paid', 'pending'], true) ? $_POST['status'] : 'paid';
+            $entryDate = !empty($_POST['entry_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['entry_date']) ? $_POST['entry_date'] : getTodayDate();
+            $projectId = !empty($_POST['project_id']) ? trim($_POST['project_id']) : null;
+            if ($projectId !== null) {
+                $pChk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ? LIMIT 1');
+                $pChk->execute([$projectId, $userId]);
+                if (!$pChk->fetch()) $projectId = null;
+            }
+            $notes = !empty($_POST['notes']) ? trim($_POST['notes']) : null;
+
+            $db->prepare('UPDATE ledger_entries SET type = ?, amount_inr = ?, category = ?, title = ?, project_id = ?, status = ?, entry_date = ?, notes = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$type, $amount, $category, $title, $projectId, $status, $entryDate, $notes, date('Y-m-d H:i:s'), $id, $userId]);
+            respond(true, 'Ledger entry updated.');
+            break;
+        }
+
+        case 'toggle_ledger_status': {
+            $id = trim($_POST['id'] ?? '');
+            $status = ($_POST['status'] ?? 'paid') === 'pending' ? 'pending' : 'paid';
+            $db->prepare('UPDATE ledger_entries SET status = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$status, date('Y-m-d H:i:s'), $id, $userId]);
+            respond(true, 'Payment status updated.');
+            break;
+        }
+
+        case 'delete_ledger_entry': {
+            $id = trim($_POST['id'] ?? '');
+            $db->prepare('DELETE FROM ledger_entries WHERE id = ? AND user_id = ?')->execute([$id, $userId]);
+            respond(true, 'Ledger entry deleted.');
+            break;
+        }
+
+        // --- VAULT SNIPPETS ---
+        case 'create_vault_snippet': {
+            $title = trim($_POST['title'] ?? '');
+            $type = in_array($_POST['type'] ?? '', ['env_var', 'ssh_command', 'sql_snippet', 'credential_ref', 'architecture_note'], true) ? $_POST['type'] : 'architecture_note';
+            $content = (string)($_POST['content'] ?? '');
+            if ($title === '' || trim($content) === '') respond(false, 'Title and content are required.');
+            $projectId = !empty($_POST['project_id']) ? trim($_POST['project_id']) : null;
+            if ($projectId !== null) {
+                $pChk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ? LIMIT 1');
+                $pChk->execute([$projectId, $userId]);
+                if (!$pChk->fetch()) $projectId = null;
+            }
+            $tags = !empty($_POST['tags']) ? trim($_POST['tags']) : null;
+
+            $vid = Database::uuid();
+            $db->prepare('INSERT INTO vault_snippets (id, user_id, title, type, project_id, content, tags) VALUES (?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$vid, $userId, $title, $type, $projectId, $content, $tags]);
+            respond(true, 'Snippet saved to Vault.');
+            break;
+        }
+
+        case 'update_vault_snippet': {
+            $id = trim($_POST['id'] ?? '');
+            $title = trim($_POST['title'] ?? '');
+            $type = in_array($_POST['type'] ?? '', ['env_var', 'ssh_command', 'sql_snippet', 'credential_ref', 'architecture_note'], true) ? $_POST['type'] : 'architecture_note';
+            $content = (string)($_POST['content'] ?? '');
+            if ($id === '' || $title === '' || trim($content) === '') respond(false, 'Title and content are required.');
+            $projectId = !empty($_POST['project_id']) ? trim($_POST['project_id']) : null;
+            if ($projectId !== null) {
+                $pChk = $db->prepare('SELECT id FROM projects WHERE id = ? AND user_id = ? LIMIT 1');
+                $pChk->execute([$projectId, $userId]);
+                if (!$pChk->fetch()) $projectId = null;
+            }
+            $tags = !empty($_POST['tags']) ? trim($_POST['tags']) : null;
+
+            $db->prepare('UPDATE vault_snippets SET title = ?, type = ?, project_id = ?, content = ?, tags = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$title, $type, $projectId, $content, $tags, date('Y-m-d H:i:s'), $id, $userId]);
+            respond(true, 'Vault snippet updated.');
+            break;
+        }
+
+        case 'delete_vault_snippet': {
+            $id = trim($_POST['id'] ?? '');
+            $db->prepare('DELETE FROM vault_snippets WHERE id = ? AND user_id = ?')->execute([$id, $userId]);
+            respond(true, 'Snippet deleted.');
+            break;
+        }
+
+        // --- DAILY JOURNAL LOGS ---
+        case 'upsert_daily_log': {
+            $logDate = !empty($_POST['log_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['log_date']) ? $_POST['log_date'] : getTodayDate();
+            $energy = (int)($_POST['energy_level'] ?? 3);
+            if ($energy < 1 || $energy > 5) respond(false, 'Energy level must be between 1 and 5.');
+            $win = !empty($_POST['win_of_the_day']) ? trim($_POST['win_of_the_day']) : null;
+            $blocker = !empty($_POST['blocker']) ? trim($_POST['blocker']) : null;
+            $reflection = !empty($_POST['reflection']) ? trim($_POST['reflection']) : null;
+            $now = date('Y-m-d H:i:s');
+
+            $chk = $db->prepare('SELECT id FROM daily_logs WHERE user_id = ? AND log_date = ? LIMIT 1');
+            $chk->execute([$userId, $logDate]);
+            $eid = $chk->fetchColumn();
+            if ($eid) {
+                $db->prepare('UPDATE daily_logs SET energy_level = ?, win_of_the_day = ?, blocker = ?, reflection = ?, updated_at = ? WHERE id = ?')
+                   ->execute([$energy, $win, $blocker, $reflection, $now, $eid]);
+            } else {
+                $db->prepare('INSERT INTO daily_logs (id, user_id, log_date, energy_level, win_of_the_day, blocker, reflection, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+                   ->execute([Database::uuid(), $userId, $logDate, $energy, $win, $blocker, $reflection, $now, $now]);
+            }
+            respond(true, 'Daily log saved.');
+            break;
+        }
+
+        case 'delete_daily_log': {
+            $id = trim($_POST['id'] ?? '');
+            $db->prepare('DELETE FROM daily_logs WHERE id = ? AND user_id = ?')->execute([$id, $userId]);
+            respond(true, 'Daily log deleted.');
+            break;
+        }
+
+        // --- ACADEMIC TRACKER (IGNOU BCA) ---
+        case 'create_academic_item': {
+            $code = strtoupper(trim($_POST['course_code'] ?? ''));
+            $itemType = in_array($_POST['item_type'] ?? '', ['assignment', 'lab', 'exam', 're_registration'], true) ? $_POST['item_type'] : 'assignment';
+            if ($code === '') respond(false, 'Course code is required.');
+            $title = !empty($_POST['course_title']) ? trim($_POST['course_title']) : null;
+            $semester = max(1, min(12, (int)($_POST['semester'] ?? 1)));
+            $dueDate = !empty($_POST['due_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['due_date']) ? $_POST['due_date'] : null;
+            $status = in_array($_POST['status'] ?? '', ['pending', 'in_progress', 'submitted', 'completed', 'graded'], true) ? $_POST['status'] : 'pending';
+            $score = !empty($_POST['score']) ? trim($_POST['score']) : null;
+            $notes = !empty($_POST['notes']) ? trim($_POST['notes']) : null;
+
+            $aid = Database::uuid();
+            $db->prepare('INSERT INTO academic_tracker (id, user_id, course_code, course_title, semester, item_type, due_date, status, score, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$aid, $userId, $code, $title, $semester, $itemType, $dueDate, $status, $score, $notes]);
+            respond(true, 'Academic item added.');
+            break;
+        }
+
+        case 'update_academic_item': {
+            $id = trim($_POST['id'] ?? '');
+            $code = strtoupper(trim($_POST['course_code'] ?? ''));
+            if ($id === '' || $code === '') respond(false, 'Course code is required.');
+            $title = !empty($_POST['course_title']) ? trim($_POST['course_title']) : null;
+            $semester = max(1, min(12, (int)($_POST['semester'] ?? 1)));
+            $itemType = in_array($_POST['item_type'] ?? '', ['assignment', 'lab', 'exam', 're_registration'], true) ? $_POST['item_type'] : 'assignment';
+            $dueDate = !empty($_POST['due_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['due_date']) ? $_POST['due_date'] : null;
+            $status = in_array($_POST['status'] ?? '', ['pending', 'in_progress', 'submitted', 'completed', 'graded'], true) ? $_POST['status'] : 'pending';
+            $score = !empty($_POST['score']) ? trim($_POST['score']) : null;
+            $notes = !empty($_POST['notes']) ? trim($_POST['notes']) : null;
+
+            $db->prepare('UPDATE academic_tracker SET course_code = ?, course_title = ?, semester = ?, item_type = ?, due_date = ?, status = ?, score = ?, notes = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$code, $title, $semester, $itemType, $dueDate, $status, $score, $notes, date('Y-m-d H:i:s'), $id, $userId]);
+            respond(true, 'Academic item updated.');
+            break;
+        }
+
+        case 'quick_academic_status': {
+            $id = trim($_POST['id'] ?? '');
+            $status = in_array($_POST['status'] ?? '', ['pending', 'in_progress', 'submitted', 'completed', 'graded'], true) ? $_POST['status'] : 'completed';
+            $db->prepare('UPDATE academic_tracker SET status = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$status, date('Y-m-d H:i:s'), $id, $userId]);
+            respond(true, 'Status updated.');
+            break;
+        }
+
+        case 'delete_academic_item': {
+            $id = trim($_POST['id'] ?? '');
+            $db->prepare('DELETE FROM academic_tracker WHERE id = ? AND user_id = ?')->execute([$id, $userId]);
+            respond(true, 'Academic item deleted.');
+            break;
+        }
+
+        // --- MAINTENANCE LOGS (ASSETS & VEHICLES) ---
+        case 'create_maintenance_log': {
+            $assetName = trim($_POST['asset_name'] ?? '');
+            $serviceType = trim($_POST['service_type'] ?? '');
+            if ($assetName === '' || $serviceType === '') respond(false, 'Asset name and service type are required.');
+            $metric = !empty($_POST['odometer_or_metric']) ? trim($_POST['odometer_or_metric']) : null;
+            $performed = !empty($_POST['performed_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['performed_date']) ? $_POST['performed_date'] : getTodayDate();
+            $nextDue = !empty($_POST['next_due_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['next_due_date']) ? $_POST['next_due_date'] : null;
+            $cost = isset($_POST['cost_inr']) && $_POST['cost_inr'] !== '' && is_numeric($_POST['cost_inr']) ? round((float)$_POST['cost_inr'], 2) : null;
+            $notes = !empty($_POST['notes']) ? trim($_POST['notes']) : null;
+
+            $mid = Database::uuid();
+            $db->prepare('INSERT INTO maintenance_logs (id, user_id, asset_name, service_type, odometer_or_metric, performed_date, next_due_date, cost_inr, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$mid, $userId, $assetName, $serviceType, $metric, $performed, $nextDue, $cost, $notes]);
+            respond(true, 'Maintenance log added.');
+            break;
+        }
+
+        case 'update_maintenance_log': {
+            $id = trim($_POST['id'] ?? '');
+            $assetName = trim($_POST['asset_name'] ?? '');
+            $serviceType = trim($_POST['service_type'] ?? '');
+            if ($id === '' || $assetName === '' || $serviceType === '') respond(false, 'Asset name and service type are required.');
+            $metric = !empty($_POST['odometer_or_metric']) ? trim($_POST['odometer_or_metric']) : null;
+            $performed = !empty($_POST['performed_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['performed_date']) ? $_POST['performed_date'] : getTodayDate();
+            $nextDue = !empty($_POST['next_due_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['next_due_date']) ? $_POST['next_due_date'] : null;
+            $cost = isset($_POST['cost_inr']) && $_POST['cost_inr'] !== '' && is_numeric($_POST['cost_inr']) ? round((float)$_POST['cost_inr'], 2) : null;
+            $notes = !empty($_POST['notes']) ? trim($_POST['notes']) : null;
+
+            $db->prepare('UPDATE maintenance_logs SET asset_name = ?, service_type = ?, odometer_or_metric = ?, performed_date = ?, next_due_date = ?, cost_inr = ?, notes = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$assetName, $serviceType, $metric, $performed, $nextDue, $cost, $notes, date('Y-m-d H:i:s'), $id, $userId]);
+            respond(true, 'Maintenance log updated.');
+            break;
+        }
+
+        case 'delete_maintenance_log': {
+            $id = trim($_POST['id'] ?? '');
+            $db->prepare('DELETE FROM maintenance_logs WHERE id = ? AND user_id = ?')->execute([$id, $userId]);
+            respond(true, 'Maintenance log deleted.');
             break;
         }
 

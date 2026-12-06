@@ -181,6 +181,13 @@ function exportUserWorkspace(PDO $db, string $userId): array
     $habits = $fetchAll('SELECT * FROM habits WHERE user_id = ? ORDER BY created_at ASC', [$userId]);
     $habitLogs = $fetchAll('SELECT * FROM habit_logs WHERE user_id = ? ORDER BY log_date ASC, created_at ASC', [$userId]);
     $sleepLogs = $fetchAll('SELECT * FROM sleep_logs WHERE user_id = ? ORDER BY sleep_date ASC', [$userId]);
+    $contacts = $fetchAll('SELECT * FROM contacts WHERE user_id = ? ORDER BY created_at ASC', [$userId]);
+    $projectContacts = $fetchAll('SELECT pc.* FROM project_contacts pc INNER JOIN projects p ON pc.project_id = p.id WHERE p.user_id = ? ORDER BY pc.created_at ASC', [$userId]);
+    $ledgerEntries = $fetchAll('SELECT * FROM ledger_entries WHERE user_id = ? ORDER BY entry_date ASC, created_at ASC', [$userId]);
+    $vaultSnippets = $fetchAll('SELECT * FROM vault_snippets WHERE user_id = ? ORDER BY created_at ASC', [$userId]);
+    $dailyLogs = $fetchAll('SELECT * FROM daily_logs WHERE user_id = ? ORDER BY log_date ASC', [$userId]);
+    $academicItems = $fetchAll('SELECT * FROM academic_tracker WHERE user_id = ? ORDER BY semester ASC, created_at ASC', [$userId]);
+    $maintenanceLogs = $fetchAll('SELECT * FROM maintenance_logs WHERE user_id = ? ORDER BY performed_date ASC, created_at ASC', [$userId]);
 
     $data = [
         'profile' => [
@@ -206,6 +213,13 @@ function exportUserWorkspace(PDO $db, string $userId): array
         'reading_items' => $readingItems,
         'todos' => $todos,
         'reminders' => $reminders,
+        'contacts' => $contacts,
+        'project_contacts' => $projectContacts,
+        'ledger_entries' => $ledgerEntries,
+        'vault_snippets' => $vaultSnippets,
+        'daily_logs' => $dailyLogs,
+        'academic_tracker' => $academicItems,
+        'maintenance_logs' => $maintenanceLogs,
     ];
 
     return [
@@ -221,6 +235,12 @@ function exportUserWorkspace(PDO $db, string $userId): array
             'todos' => count($todos),
             'readings' => count($readingItems),
             'learning' => count($learningItems),
+            'contacts' => count($contacts),
+            'ledger_entries' => count($ledgerEntries),
+            'vault_snippets' => count($vaultSnippets),
+            'daily_logs' => count($dailyLogs),
+            'academic_tracker' => count($academicItems),
+            'maintenance_logs' => count($maintenanceLogs),
         ],
         'data' => $data,
     ];
@@ -239,6 +259,13 @@ function restoreUserWorkspace(PDO $db, string $userId, array $payload): array
     $db->beginTransaction();
     try {
         // Clean user's existing workspace records in strict child -> parent order
+        $db->prepare('DELETE FROM maintenance_logs WHERE user_id = ?')->execute([$userId]);
+        $db->prepare('DELETE FROM academic_tracker WHERE user_id = ?')->execute([$userId]);
+        $db->prepare('DELETE FROM daily_logs WHERE user_id = ?')->execute([$userId]);
+        $db->prepare('DELETE FROM vault_snippets WHERE user_id = ?')->execute([$userId]);
+        $db->prepare('DELETE FROM ledger_entries WHERE user_id = ?')->execute([$userId]);
+        $db->prepare('DELETE FROM project_contacts WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?)')->execute([$userId]);
+        $db->prepare('DELETE FROM contacts WHERE user_id = ?')->execute([$userId]);
         $db->prepare('DELETE FROM sleep_logs WHERE user_id = ?')->execute([$userId]);
         $db->prepare('DELETE FROM habit_logs WHERE user_id = ?')->execute([$userId]);
         $db->prepare('DELETE FROM habits WHERE user_id = ?')->execute([$userId]);
@@ -478,6 +505,92 @@ function restoreUserWorkspace(PDO $db, string $userId, array $payload): array
                 (string)$row['id'], $userId, (string)$row['sleep_date'], (string)$row['bedtime'],
                 $row['wake_time'] ?? null, $row['note'] ?? null, $row['logged_at'] ?? $now,
                 $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
+            ]);
+        }
+
+        // 13. Contacts & Project Contacts
+        $contactIds = [];
+        $insContact = $db->prepare('INSERT INTO contacts (id, user_id, name, role, context, phone_or_handle, project_id, notes, last_contacted, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($d['contacts'] ?? [] as $row) {
+            if (empty($row['id']) || empty($row['name'])) continue;
+            $pId = !empty($row['project_id']) && !empty($projectIds[(string)$row['project_id']]) ? (string)$row['project_id'] : null;
+            $contactIds[(string)$row['id']] = true;
+            $insContact->execute([
+                (string)$row['id'], $userId, (string)$row['name'], $row['role'] ?? null,
+                (string)($row['context'] ?? 'personal'), $row['phone_or_handle'] ?? null, $pId,
+                $row['notes'] ?? null, $row['last_contacted'] ?? null,
+                $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
+            ]);
+        }
+        $insPc = $db->prepare('INSERT INTO project_contacts (id, project_id, contact_id, relationship_note, created_at) VALUES (?, ?, ?, ?, ?)');
+        foreach ($d['project_contacts'] ?? [] as $row) {
+            if (empty($row['id']) || empty($projectIds[(string)($row['project_id'] ?? '')]) || empty($contactIds[(string)($row['contact_id'] ?? '')])) continue;
+            $insPc->execute([
+                (string)$row['id'], (string)$row['project_id'], (string)$row['contact_id'],
+                $row['relationship_note'] ?? null, $row['created_at'] ?? $now,
+            ]);
+        }
+
+        // 14. Ledger Entries
+        $insLedger = $db->prepare('INSERT INTO ledger_entries (id, user_id, type, amount_inr, category, title, project_id, status, entry_date, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($d['ledger_entries'] ?? [] as $row) {
+            if (empty($row['id']) || empty($row['title'])) continue;
+            $pId = !empty($row['project_id']) && !empty($projectIds[(string)$row['project_id']]) ? (string)$row['project_id'] : null;
+            $insLedger->execute([
+                (string)$row['id'], $userId, (string)($row['type'] ?? 'expense'),
+                (float)($row['amount_inr'] ?? 0), (string)($row['category'] ?? 'General'),
+                (string)$row['title'], $pId, (string)($row['status'] ?? 'paid'),
+                (string)($row['entry_date'] ?? date('Y-m-d')), $row['notes'] ?? null,
+                $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
+            ]);
+        }
+
+        // 15. Vault Snippets
+        $insVault = $db->prepare('INSERT INTO vault_snippets (id, user_id, title, type, project_id, content, tags, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($d['vault_snippets'] ?? [] as $row) {
+            if (empty($row['id']) || empty($row['title'])) continue;
+            $pId = !empty($row['project_id']) && !empty($projectIds[(string)$row['project_id']]) ? (string)$row['project_id'] : null;
+            $insVault->execute([
+                (string)$row['id'], $userId, (string)$row['title'], (string)($row['type'] ?? 'architecture_note'),
+                $pId, (string)($row['content'] ?? ''), $row['tags'] ?? null,
+                $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
+            ]);
+        }
+
+        // 16. Daily Logs
+        $insDaily = $db->prepare('INSERT INTO daily_logs (id, user_id, log_date, energy_level, win_of_the_day, blocker, reflection, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($d['daily_logs'] ?? [] as $row) {
+            if (empty($row['id']) || empty($row['log_date'])) continue;
+            $insDaily->execute([
+                (string)$row['id'], $userId, (string)$row['log_date'],
+                max(1, min(5, (int)($row['energy_level'] ?? 3))),
+                $row['win_of_the_day'] ?? null, $row['blocker'] ?? null, $row['reflection'] ?? null,
+                $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
+            ]);
+        }
+
+        // 17. Academic Tracker
+        $insAcad = $db->prepare('INSERT INTO academic_tracker (id, user_id, course_code, course_title, semester, item_type, due_date, status, score, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($d['academic_tracker'] ?? [] as $row) {
+            if (empty($row['id']) || empty($row['course_code'])) continue;
+            $insAcad->execute([
+                (string)$row['id'], $userId, (string)$row['course_code'], $row['course_title'] ?? null,
+                max(1, (int)($row['semester'] ?? 1)), (string)($row['item_type'] ?? 'assignment'),
+                $row['due_date'] ?? null, (string)($row['status'] ?? 'pending'),
+                $row['score'] ?? null, $row['notes'] ?? null,
+                $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
+            ]);
+        }
+
+        // 18. Maintenance Logs
+        $insMaint = $db->prepare('INSERT INTO maintenance_logs (id, user_id, asset_name, service_type, odometer_or_metric, performed_date, next_due_date, cost_inr, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($d['maintenance_logs'] ?? [] as $row) {
+            if (empty($row['id']) || empty($row['asset_name']) || empty($row['service_type'])) continue;
+            $insMaint->execute([
+                (string)$row['id'], $userId, (string)$row['asset_name'], (string)$row['service_type'],
+                $row['odometer_or_metric'] ?? null, (string)($row['performed_date'] ?? date('Y-m-d')),
+                $row['next_due_date'] ?? null, isset($row['cost_inr']) && $row['cost_inr'] !== null ? (float)$row['cost_inr'] : null,
+                $row['notes'] ?? null, $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
             ]);
         }
 

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 $userFeatures = $userFeatures ?? getUserFeatures($user ?? null);
-$isMoreActive = in_array($activeNav ?? '', ['habits', 'goals', 'ideas', 'learning', 'plan', 'analytics', 'backups', 'profile'], true);
+$isMoreActive = in_array($activeNav ?? '', ['habits', 'goals', 'ideas', 'learning', 'plan', 'analytics', 'contacts', 'ledger', 'vault', 'journal', 'academics', 'maintenance', 'backups', 'profile'], true);
 ?>
         </main>
     </div>
@@ -107,6 +107,54 @@ $isMoreActive = in_array($activeNav ?? '', ['habits', 'goals', 'ideas', 'learnin
                         <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
                     </div>
                     <div class="text-xs font-semibold text-zinc-900 dark:text-white">Analytics</div>
+                </a>
+            <?php endif; ?>
+            <?php if (!empty($userFeatures['contacts'])): ?>
+                <a href="contacts.php" class="flex items-center gap-2.5 p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#202023] active:scale-[0.98] transition">
+                    <div class="w-8 h-8 rounded-xl bg-white dark:bg-[#18181b] shadow-2xs flex items-center justify-center text-zinc-700 dark:text-zinc-200">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                    </div>
+                    <div class="text-xs font-semibold text-zinc-900 dark:text-white">Contacts</div>
+                </a>
+            <?php endif; ?>
+            <?php if (!empty($userFeatures['ledger'])): ?>
+                <a href="ledger.php" class="flex items-center gap-2.5 p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#202023] active:scale-[0.98] transition">
+                    <div class="w-8 h-8 rounded-xl bg-white dark:bg-[#18181b] shadow-2xs flex items-center justify-center text-zinc-700 dark:text-zinc-200">
+                        <i data-lucide="indian-rupee" class="w-4 h-4"></i>
+                    </div>
+                    <div class="text-xs font-semibold text-zinc-900 dark:text-white">Ledger (INR)</div>
+                </a>
+            <?php endif; ?>
+            <?php if (!empty($userFeatures['vault'])): ?>
+                <a href="vault.php" class="flex items-center gap-2.5 p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#202023] active:scale-[0.98] transition">
+                    <div class="w-8 h-8 rounded-xl bg-white dark:bg-[#18181b] shadow-2xs flex items-center justify-center text-zinc-700 dark:text-zinc-200">
+                        <i data-lucide="terminal" class="w-4 h-4"></i>
+                    </div>
+                    <div class="text-xs font-semibold text-zinc-900 dark:text-white">Vault</div>
+                </a>
+            <?php endif; ?>
+            <?php if (!empty($userFeatures['journal'])): ?>
+                <a href="journal.php" class="flex items-center gap-2.5 p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#202023] active:scale-[0.98] transition">
+                    <div class="w-8 h-8 rounded-xl bg-white dark:bg-[#18181b] shadow-2xs flex items-center justify-center text-zinc-700 dark:text-zinc-200">
+                        <i data-lucide="notebook-pen" class="w-4 h-4"></i>
+                    </div>
+                    <div class="text-xs font-semibold text-zinc-900 dark:text-white">Daily Journal</div>
+                </a>
+            <?php endif; ?>
+            <?php if (!empty($userFeatures['academics'])): ?>
+                <a href="academics.php" class="flex items-center gap-2.5 p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#202023] active:scale-[0.98] transition">
+                    <div class="w-8 h-8 rounded-xl bg-white dark:bg-[#18181b] shadow-2xs flex items-center justify-center text-zinc-700 dark:text-zinc-200">
+                        <i data-lucide="book-marked" class="w-4 h-4"></i>
+                    </div>
+                    <div class="text-xs font-semibold text-zinc-900 dark:text-white">Academics</div>
+                </a>
+            <?php endif; ?>
+            <?php if (!empty($userFeatures['maintenance'])): ?>
+                <a href="maintenance.php" class="flex items-center gap-2.5 p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#202023] active:scale-[0.98] transition">
+                    <div class="w-8 h-8 rounded-xl bg-white dark:bg-[#18181b] shadow-2xs flex items-center justify-center text-zinc-700 dark:text-zinc-200">
+                        <i data-lucide="wrench" class="w-4 h-4"></i>
+                    </div>
+                    <div class="text-xs font-semibold text-zinc-900 dark:text-white">Maintenance</div>
                 </a>
             <?php endif; ?>
             <button type="button" onclick="closeMobileMoreSheet(); openNotificationsDrawer();" class="flex items-center gap-2.5 p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#202023] active:scale-[0.98] transition text-left cursor-pointer">
