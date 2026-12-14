@@ -1,27 +1,35 @@
-# Apache configuration for DOTO PHP
+# Apache configuration for DOTO PHP (MVC Front Controller)
 Options -Indexes
 ServerSignature Off
 
-# Prevent directory listing
 DirectoryIndex index.php index.html
 
-# PWA Manifest MIME Type
 AddType application/manifest+json .webmanifest
 
-# Pass Authorization header & expose OAuth 2.1 discovery endpoints for Gemini / MCP clients
 <IfModule mod_rewrite.c>
     RewriteEngine On
+
+    # Forward Authorization header cleanly for PHP / CGI / FastCGI
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-    RewriteRule ^\.well-known/oauth-protected-resource(/.*)?$ oauth.php?action=protected_resource [QSA,L]
-    RewriteRule ^\.well-known/oauth-authorization-server(/.*)?$ oauth.php?action=as_metadata [QSA,L]
-    RewriteRule ^\.well-known/openid-configuration(/.*)?$ oauth.php?action=as_metadata [QSA,L]
-    RewriteRule ^oauth/(authorize|token|register)/?$ oauth.php?action=$1 [QSA,L]
+    # Block direct web access to internal MVC application, CLI scripts, migrations, and Android sources
+    RewriteRule ^(app|bin|database|migrations|android)/ - [F,L]
+
+    # OAuth 2.1 Discovery & Endpoints
+    RewriteRule ^\.well-known/oauth-protected-resource(/.*)?$ index.php?__route=.well-known/oauth-protected-resource&action=protected_resource [QSA,L]
+    RewriteRule ^\.well-known/oauth-authorization-server(/.*)?$ index.php?__route=.well-known/oauth-authorization-server&action=as_metadata [QSA,L]
+    RewriteRule ^\.well-known/openid-configuration(/.*)?$ index.php?__route=.well-known/openid-configuration&action=as_metadata [QSA,L]
+    RewriteRule ^oauth/(authorize|token|register)/?$ index.php?__route=oauth/$1&action=$1 [QSA,L]
+
+    # Route existing static assets directly; pass everything else (legacy *.php URLs & clean MVC routes) to index.php
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.+)$ index.php?__route=$1 [QSA,L]
 </IfModule>
 
-# Protect sensitive configuration files, SQL schemas, CLI bridges, Dockerfiles, and SQLite databases
-<FilesMatch "^(config\.php|config\.local\.php|mcp-stdio\.php|schema\.sql|schema_sqlite\.sql|Dockerfile|docker-compose\.yml|README\.md|DESIGN_SYSTEM\.md|\.env.*|\.jwt_secret|\.vapid_keys\.json|\.git.*)$|\.sqlite$|\.db$">
+# Protect sensitive configuration files, SQL schemas, Dockerfiles, and SQLite databases
+<FilesMatch "^(config\.php|config\.local\.php|schema\.sql|schema_sqlite\.sql|Dockerfile|docker-compose\.yml|README\.md|DESIGN_SYSTEM\.md|\.env.*|\.jwt_secret|\.vapid_keys\.json|\.git.*)$|\.sqlite$|\.db$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
