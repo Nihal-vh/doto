@@ -122,7 +122,7 @@ $isMoreActive = in_array($activeNav ?? '', ['habits', 'goals', 'ideas', 'learnin
                     <div class="w-8 h-8 rounded-xl bg-white dark:bg-[#18181b] shadow-2xs flex items-center justify-center text-zinc-700 dark:text-zinc-200">
                         <i data-lucide="indian-rupee" class="w-4 h-4"></i>
                     </div>
-                    <div class="text-xs font-semibold text-zinc-900 dark:text-white">Ledger (INR)</div>
+                    <div class="text-xs font-semibold text-zinc-900 dark:text-white">Finances</div>
                 </a>
             <?php endif; ?>
             <?php if (!empty($userFeatures['vault'])): ?>

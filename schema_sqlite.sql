@@ -345,6 +345,33 @@ CREATE TABLE IF NOT EXISTS project_contacts (
   FOREIGN KEY (contact_id) REFERENCES contacts (id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS finance_accounts (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  account_type TEXT NOT NULL DEFAULT 'bank',
+  opening_balance REAL NOT NULL DEFAULT 0.00,
+  is_default INTEGER NOT NULL DEFAULT 0,
+  notes TEXT DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_fin_acc_user ON finance_accounts (user_id, is_default);
+
+CREATE TABLE IF NOT EXISTS finance_budgets (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  category TEXT NOT NULL,
+  month_key TEXT NOT NULL DEFAULT 'default',
+  limit_inr REAL NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (user_id, category, month_key),
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_fin_budget_user ON finance_budgets (user_id);
+
 CREATE TABLE IF NOT EXISTS ledger_entries (
   id TEXT PRIMARY KEY NOT NULL,
   user_id TEXT NOT NULL,
@@ -353,16 +380,20 @@ CREATE TABLE IF NOT EXISTS ledger_entries (
   category TEXT NOT NULL,
   title TEXT NOT NULL,
   project_id TEXT DEFAULT NULL,
+  account_id TEXT DEFAULT NULL,
+  payment_method TEXT DEFAULT 'upi',
   status TEXT NOT NULL DEFAULT 'paid',
   entry_date DATE NOT NULL,
   notes TEXT DEFAULT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
-  FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE SET NULL
+  FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE SET NULL,
+  FOREIGN KEY (account_id) REFERENCES finance_accounts (id) ON DELETE SET NULL
 );
 CREATE INDEX IF NOT EXISTS idx_ledger_user_date ON ledger_entries (user_id, entry_date);
 CREATE INDEX IF NOT EXISTS idx_ledger_user_type_status ON ledger_entries (user_id, type, status);
+CREATE INDEX IF NOT EXISTS idx_ledger_account ON ledger_entries (account_id);
 
 CREATE TABLE IF NOT EXISTS vault_snippets (
   id TEXT PRIMARY KEY NOT NULL,

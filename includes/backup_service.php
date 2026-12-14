@@ -183,6 +183,8 @@ function exportUserWorkspace(PDO $db, string $userId): array
     $sleepLogs = $fetchAll('SELECT * FROM sleep_logs WHERE user_id = ? ORDER BY sleep_date ASC', [$userId]);
     $contacts = $fetchAll('SELECT * FROM contacts WHERE user_id = ? ORDER BY created_at ASC', [$userId]);
     $projectContacts = $fetchAll('SELECT pc.* FROM project_contacts pc INNER JOIN projects p ON pc.project_id = p.id WHERE p.user_id = ? ORDER BY pc.created_at ASC', [$userId]);
+    $financeAccounts = $fetchAll('SELECT * FROM finance_accounts WHERE user_id = ? ORDER BY created_at ASC', [$userId]);
+    $financeBudgets = $fetchAll('SELECT * FROM finance_budgets WHERE user_id = ? ORDER BY created_at ASC', [$userId]);
     $ledgerEntries = $fetchAll('SELECT * FROM ledger_entries WHERE user_id = ? ORDER BY entry_date ASC, created_at ASC', [$userId]);
     $vaultSnippets = $fetchAll('SELECT * FROM vault_snippets WHERE user_id = ? ORDER BY created_at ASC', [$userId]);
     $dailyLogs = $fetchAll('SELECT * FROM daily_logs WHERE user_id = ? ORDER BY log_date ASC', [$userId]);
@@ -215,6 +217,8 @@ function exportUserWorkspace(PDO $db, string $userId): array
         'reminders' => $reminders,
         'contacts' => $contacts,
         'project_contacts' => $projectContacts,
+        'finance_accounts' => $financeAccounts,
+        'finance_budgets' => $financeBudgets,
         'ledger_entries' => $ledgerEntries,
         'vault_snippets' => $vaultSnippets,
         'daily_logs' => $dailyLogs,
@@ -236,6 +240,8 @@ function exportUserWorkspace(PDO $db, string $userId): array
             'readings' => count($readingItems),
             'learning' => count($learningItems),
             'contacts' => count($contacts),
+            'finance_accounts' => count($financeAccounts),
+            'finance_budgets' => count($financeBudgets),
             'ledger_entries' => count($ledgerEntries),
             'vault_snippets' => count($vaultSnippets),
             'daily_logs' => count($dailyLogs),
@@ -264,6 +270,8 @@ function restoreUserWorkspace(PDO $db, string $userId, array $payload): array
         $db->prepare('DELETE FROM daily_logs WHERE user_id = ?')->execute([$userId]);
         $db->prepare('DELETE FROM vault_snippets WHERE user_id = ?')->execute([$userId]);
         $db->prepare('DELETE FROM ledger_entries WHERE user_id = ?')->execute([$userId]);
+        $db->prepare('DELETE FROM finance_budgets WHERE user_id = ?')->execute([$userId]);
+        $db->prepare('DELETE FROM finance_accounts WHERE user_id = ?')->execute([$userId]);
         $db->prepare('DELETE FROM project_contacts WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?)')->execute([$userId]);
         $db->prepare('DELETE FROM contacts WHERE user_id = ?')->execute([$userId]);
         $db->prepare('DELETE FROM sleep_logs WHERE user_id = ?')->execute([$userId]);
@@ -531,15 +539,40 @@ function restoreUserWorkspace(PDO $db, string $userId, array $payload): array
             ]);
         }
 
-        // 14. Ledger Entries
-        $insLedger = $db->prepare('INSERT INTO ledger_entries (id, user_id, type, amount_inr, category, title, project_id, status, entry_date, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        // 14a. Finance Accounts & Budgets
+        $accountIds = [];
+        $insAcc = $db->prepare('INSERT INTO finance_accounts (id, user_id, name, account_type, opening_balance, is_default, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($d['finance_accounts'] ?? [] as $row) {
+            if (empty($row['id']) || empty($row['name'])) continue;
+            $accountIds[(string)$row['id']] = true;
+            $insAcc->execute([
+                (string)$row['id'], $userId, (string)$row['name'],
+                (string)($row['account_type'] ?? 'bank'), (float)($row['opening_balance'] ?? 0),
+                (int)($row['is_default'] ?? 0), $row['notes'] ?? null,
+                $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
+            ]);
+        }
+        $insBud = $db->prepare('INSERT INTO finance_budgets (id, user_id, category, month_key, limit_inr, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        foreach ($d['finance_budgets'] ?? [] as $row) {
+            if (empty($row['id']) || empty($row['category'])) continue;
+            $insBud->execute([
+                (string)$row['id'], $userId, (string)$row['category'],
+                (string)($row['month_key'] ?? 'default'), (float)($row['limit_inr'] ?? 0),
+                $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
+            ]);
+        }
+
+        // 14b. Ledger Entries
+        $insLedger = $db->prepare('INSERT INTO ledger_entries (id, user_id, type, amount_inr, category, title, project_id, account_id, payment_method, status, entry_date, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
         foreach ($d['ledger_entries'] ?? [] as $row) {
             if (empty($row['id']) || empty($row['title'])) continue;
             $pId = !empty($row['project_id']) && !empty($projectIds[(string)$row['project_id']]) ? (string)$row['project_id'] : null;
+            $aId = !empty($row['account_id']) && !empty($accountIds[(string)$row['account_id']]) ? (string)$row['account_id'] : null;
             $insLedger->execute([
                 (string)$row['id'], $userId, (string)($row['type'] ?? 'expense'),
                 (float)($row['amount_inr'] ?? 0), (string)($row['category'] ?? 'General'),
-                (string)$row['title'], $pId, (string)($row['status'] ?? 'paid'),
+                (string)$row['title'], $pId, $aId, (string)($row['payment_method'] ?? 'upi'),
+                (string)($row['status'] ?? 'paid'),
                 (string)($row['entry_date'] ?? date('Y-m-d')), $row['notes'] ?? null,
                 $row['created_at'] ?? $now, $row['updated_at'] ?? $now,
             ]);

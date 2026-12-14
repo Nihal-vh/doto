@@ -1569,7 +1569,7 @@ try {
             break;
         }
 
-        // --- FINANCES / LEDGER (INR) ---
+        // --- PERSONAL FINANCES / LEDGER (INR), ACCOUNTS & BUDGETS ---
         case 'create_ledger_entry': {
             $type = in_array($_POST['type'] ?? '', ['income', 'expense', 'receivable'], true) ? $_POST['type'] : '';
             $title = trim($_POST['title'] ?? '');
@@ -1587,12 +1587,19 @@ try {
                 $pChk->execute([$projectId, $userId]);
                 if (!$pChk->fetch()) $projectId = null;
             }
+            $accountId = !empty($_POST['account_id']) ? trim($_POST['account_id']) : null;
+            if ($accountId !== null) {
+                $aChk = $db->prepare('SELECT id FROM finance_accounts WHERE id = ? AND user_id = ? LIMIT 1');
+                $aChk->execute([$accountId, $userId]);
+                if (!$aChk->fetch()) $accountId = null;
+            }
+            $paymentMethod = in_array($_POST['payment_method'] ?? '', ['upi', 'bank', 'cash', 'card', 'wallet', 'other'], true) ? $_POST['payment_method'] : 'upi';
             $notes = !empty($_POST['notes']) ? trim($_POST['notes']) : null;
 
             $lid = Database::uuid();
-            $db->prepare('INSERT INTO ledger_entries (id, user_id, type, amount_inr, category, title, project_id, status, entry_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-               ->execute([$lid, $userId, $type, $amount, $category, $title, $projectId, $status, $entryDate, $notes]);
-            respond(true, 'Ledger entry saved.');
+            $db->prepare('INSERT INTO ledger_entries (id, user_id, type, amount_inr, category, title, project_id, account_id, payment_method, status, entry_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$lid, $userId, $type, $amount, $category, $title, $projectId, $accountId, $paymentMethod, $status, $entryDate, $notes]);
+            respond(true, ucfirst($type) . ' logged.');
             break;
         }
 
@@ -1614,11 +1621,18 @@ try {
                 $pChk->execute([$projectId, $userId]);
                 if (!$pChk->fetch()) $projectId = null;
             }
+            $accountId = !empty($_POST['account_id']) ? trim($_POST['account_id']) : null;
+            if ($accountId !== null) {
+                $aChk = $db->prepare('SELECT id FROM finance_accounts WHERE id = ? AND user_id = ? LIMIT 1');
+                $aChk->execute([$accountId, $userId]);
+                if (!$aChk->fetch()) $accountId = null;
+            }
+            $paymentMethod = in_array($_POST['payment_method'] ?? '', ['upi', 'bank', 'cash', 'card', 'wallet', 'other'], true) ? $_POST['payment_method'] : 'upi';
             $notes = !empty($_POST['notes']) ? trim($_POST['notes']) : null;
 
-            $db->prepare('UPDATE ledger_entries SET type = ?, amount_inr = ?, category = ?, title = ?, project_id = ?, status = ?, entry_date = ?, notes = ?, updated_at = ? WHERE id = ? AND user_id = ?')
-               ->execute([$type, $amount, $category, $title, $projectId, $status, $entryDate, $notes, date('Y-m-d H:i:s'), $id, $userId]);
-            respond(true, 'Ledger entry updated.');
+            $db->prepare('UPDATE ledger_entries SET type = ?, amount_inr = ?, category = ?, title = ?, project_id = ?, account_id = ?, payment_method = ?, status = ?, entry_date = ?, notes = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$type, $amount, $category, $title, $projectId, $accountId, $paymentMethod, $status, $entryDate, $notes, date('Y-m-d H:i:s'), $id, $userId]);
+            respond(true, 'Transaction updated.');
             break;
         }
 
@@ -1634,7 +1648,89 @@ try {
         case 'delete_ledger_entry': {
             $id = trim($_POST['id'] ?? '');
             $db->prepare('DELETE FROM ledger_entries WHERE id = ? AND user_id = ?')->execute([$id, $userId]);
-            respond(true, 'Ledger entry deleted.');
+            respond(true, 'Transaction deleted.');
+            break;
+        }
+
+        case 'create_finance_account': {
+            $name = trim($_POST['name'] ?? '');
+            if ($name === '') {
+                respond(false, 'Account name is required.');
+            }
+            $accType = in_array($_POST['account_type'] ?? '', ['bank', 'upi', 'cash', 'card', 'savings', 'other'], true) ? $_POST['account_type'] : 'bank';
+            $opening = is_numeric($_POST['opening_balance'] ?? '') ? round((float)$_POST['opening_balance'], 2) : 0.0;
+            $isDefault = !empty($_POST['is_default']) ? 1 : 0;
+            $notes = !empty($_POST['notes']) ? trim($_POST['notes']) : null;
+            if ($isDefault) {
+                $db->prepare('UPDATE finance_accounts SET is_default = 0 WHERE user_id = ?')->execute([$userId]);
+            }
+            $aid = Database::uuid();
+            $db->prepare('INSERT INTO finance_accounts (id, user_id, name, account_type, opening_balance, is_default, notes) VALUES (?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$aid, $userId, $name, $accType, $opening, $isDefault, $notes]);
+            respond(true, 'Account added.');
+            break;
+        }
+
+        case 'update_finance_account': {
+            $id = trim($_POST['id'] ?? '');
+            $name = trim($_POST['name'] ?? '');
+            if ($id === '' || $name === '') {
+                respond(false, 'Account ID and name are required.');
+            }
+            $accType = in_array($_POST['account_type'] ?? '', ['bank', 'upi', 'cash', 'card', 'savings', 'other'], true) ? $_POST['account_type'] : 'bank';
+            $opening = is_numeric($_POST['opening_balance'] ?? '') ? round((float)$_POST['opening_balance'], 2) : 0.0;
+            $isDefault = !empty($_POST['is_default']) ? 1 : 0;
+            $notes = !empty($_POST['notes']) ? trim($_POST['notes']) : null;
+            if ($isDefault) {
+                $db->prepare('UPDATE finance_accounts SET is_default = 0 WHERE user_id = ?')->execute([$userId]);
+            }
+            $db->prepare('UPDATE finance_accounts SET name = ?, account_type = ?, opening_balance = ?, is_default = ?, notes = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$name, $accType, $opening, $isDefault, $notes, date('Y-m-d H:i:s'), $id, $userId]);
+            respond(true, 'Account updated.');
+            break;
+        }
+
+        case 'delete_finance_account': {
+            $id = trim($_POST['id'] ?? '');
+            $db->prepare('DELETE FROM finance_accounts WHERE id = ? AND user_id = ?')->execute([$id, $userId]);
+            respond(true, 'Account deleted.');
+            break;
+        }
+
+        case 'upsert_finance_budget': {
+            $category = trim($_POST['category'] ?? '');
+            if ($category === '') {
+                $category = '_monthly_overall_';
+            }
+            $monthKey = trim($_POST['month_key'] ?? 'default');
+            if ($monthKey !== 'default' && !preg_match('/^\d{4}-\d{2}$/', $monthKey)) {
+                $monthKey = 'default';
+            }
+            $limitRaw = $_POST['limit_inr'] ?? '';
+            if (!is_numeric($limitRaw) || (float)$limitRaw <= 0) {
+                respond(false, 'Budget limit in INR must be greater than 0.');
+            }
+            $limit = round((float)$limitRaw, 2);
+
+            $chk = $db->prepare('SELECT id FROM finance_budgets WHERE user_id = ? AND category = ? AND month_key = ? LIMIT 1');
+            $chk->execute([$userId, $category, $monthKey]);
+            $existingId = $chk->fetchColumn();
+            if ($existingId) {
+                $db->prepare('UPDATE finance_budgets SET limit_inr = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+                   ->execute([$limit, date('Y-m-d H:i:s'), $existingId, $userId]);
+            } else {
+                $bid = Database::uuid();
+                $db->prepare('INSERT INTO finance_budgets (id, user_id, category, month_key, limit_inr) VALUES (?, ?, ?, ?, ?)')
+                   ->execute([$bid, $userId, $category, $monthKey, $limit]);
+            }
+            respond(true, 'Budget saved.');
+            break;
+        }
+
+        case 'delete_finance_budget': {
+            $id = trim($_POST['id'] ?? '');
+            $db->prepare('DELETE FROM finance_budgets WHERE id = ? AND user_id = ?')->execute([$id, $userId]);
+            respond(true, 'Budget removed.');
             break;
         }
 

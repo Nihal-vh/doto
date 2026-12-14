@@ -128,7 +128,7 @@ $allNavItems = [
     [
         'id' => 'ledger',
         'feature' => 'ledger',
-        'label' => 'Ledger (INR)',
+        'label' => 'Finances',
         'icon' => 'indian-rupee',
         'url' => 'ledger.php',
         'badge' => null

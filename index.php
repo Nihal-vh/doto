@@ -153,6 +153,33 @@ foreach ($sStmt->fetchAll() as $sl) {
 $userPrefsArr = !empty($user['preferences']) ? (json_decode((string)$user['preferences'], true) ?: []) : [];
 $sleepTarget = (string)($userPrefsArr['sleep_target'] ?? '22:30');
 
+// 11. This Month's Personal Finance Snapshot
+$dashFinance = ['income' => 0.0, 'expense' => 0.0, 'net' => 0.0, 'accounts' => [], 'default_account_id' => ''];
+if (!empty($userFeatures['ledger'])) {
+    $curMonth = substr($today, 0, 7);
+    $fStmt = $db->prepare('SELECT type, status, amount_inr FROM ledger_entries WHERE user_id = ? AND substr(entry_date, 1, 7) = ?');
+    $fStmt->execute([$userId, $curMonth]);
+    foreach ($fStmt->fetchAll() as $fr) {
+        $amt = (float)$fr['amount_inr'];
+        if ($fr['type'] === 'income' || ($fr['type'] === 'receivable' && $fr['status'] === 'paid')) {
+            $dashFinance['income'] += $amt;
+        } elseif ($fr['type'] === 'expense') {
+            $dashFinance['expense'] += $amt;
+        }
+    }
+    $dashFinance['net'] = $dashFinance['income'] - $dashFinance['expense'];
+
+    $faStmt = $db->prepare('SELECT id, name, is_default FROM finance_accounts WHERE user_id = ? ORDER BY is_default DESC, name ASC');
+    $faStmt->execute([$userId]);
+    $dashFinance['accounts'] = $faStmt->fetchAll();
+    foreach ($dashFinance['accounts'] as $fa) {
+        if ((int)$fa['is_default'] === 1 || $dashFinance['default_account_id'] === '') {
+            $dashFinance['default_account_id'] = $fa['id'];
+            if ((int)$fa['is_default'] === 1) break;
+        }
+    }
+}
+
 require_once __DIR__ . '/includes/layout-start.php';
 ?>
 
@@ -356,7 +383,7 @@ require_once __DIR__ . '/includes/layout-start.php';
         </div>
     <?php endif; ?>
 
-    <?php $showRightPanel = !empty($userFeatures['plan']) || !empty($userFeatures['habits']) || !empty($userFeatures['learning']) || !empty($userFeatures['readings']) || !empty($userFeatures['goals']) || !empty($userFeatures['ideas']); ?>
+    <?php $showRightPanel = !empty($userFeatures['plan']) || !empty($userFeatures['habits']) || !empty($userFeatures['learning']) || !empty($userFeatures['readings']) || !empty($userFeatures['goals']) || !empty($userFeatures['ideas']) || !empty($userFeatures['ledger']); ?>
     <!-- Two-Column Grid: Today's Tasks & Focus Continuity -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 w-full">
         <!-- Left: Today's Tasks (Borderless Card) -->
@@ -709,6 +736,45 @@ require_once __DIR__ . '/includes/layout-start.php';
                 <?php endif; ?>
             </div>
             <?php endif; ?>
+
+            <?php if (!empty($userFeatures['ledger'])): ?>
+            <!-- Quick Personal Finance Snapshot -->
+            <div class="<?= (!empty($userFeatures['plan']) || !empty($userFeatures['learning']) || !empty($userFeatures['readings']) || !empty($userFeatures['goals']) || !empty($userFeatures['ideas']) || !empty($userFeatures['habits'])) ? 'pt-4 border-t border-zinc-100 dark:border-zinc-800/60' : '' ?> space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-semibold text-zinc-900 dark:text-white flex items-center gap-1.5">
+                        <i data-lucide="indian-rupee" class="w-3.5 h-3.5 text-zinc-500"></i>
+                        <span>Finances (<?= e(date('M')) ?>)</span>
+                    </h3>
+                    <a href="ledger.php" class="text-xs font-medium text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200">
+                        Open &rarr;
+                    </a>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="p-2.5 rounded-xl bg-zinc-50 dark:bg-[#202023]">
+                        <div class="text-[10px] font-mono text-zinc-400 uppercase">Income</div>
+                        <div class="text-xs font-bold font-mono text-emerald-600 dark:text-emerald-400 truncate mt-0.5">&#8377;<?= number_format($dashFinance['income'], 0) ?></div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-zinc-50 dark:bg-[#202023]">
+                        <div class="text-[10px] font-mono text-zinc-400 uppercase">Spent</div>
+                        <div class="text-xs font-bold font-mono text-rose-600 dark:text-rose-400 truncate mt-0.5">&#8377;<?= number_format($dashFinance['expense'], 0) ?></div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-zinc-50 dark:bg-[#202023]">
+                        <div class="text-[10px] font-mono text-zinc-400 uppercase">Net</div>
+                        <div class="text-xs font-bold font-mono <?= $dashFinance['net'] < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-zinc-900 dark:text-white' ?> truncate mt-0.5"><?= $dashFinance['net'] < 0 ? '-' : '' ?>&#8377;<?= number_format(abs($dashFinance['net']), 0) ?></div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="openDashFinanceModal('expense')" class="py-1.5 px-2.5 rounded-xl text-[11px] font-medium bg-zinc-800 dark:bg-zinc-200 text-white dark:text-zinc-900 hover:bg-zinc-700 dark:hover:bg-zinc-300 transition flex items-center justify-center gap-1 cursor-pointer">
+                        <i data-lucide="minus-circle" class="w-3 h-3 text-rose-400 dark:text-rose-600"></i>
+                        <span>Expense</span>
+                    </button>
+                    <button type="button" onclick="openDashFinanceModal('income')" class="py-1.5 px-2.5 rounded-xl text-[11px] font-medium bg-zinc-100 dark:bg-[#202023] text-zinc-800 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-800 transition flex items-center justify-center gap-1 cursor-pointer">
+                        <i data-lucide="plus-circle" class="w-3 h-3 text-emerald-500"></i>
+                        <span>Income</span>
+                    </button>
+                </div>
+            </div>
+            <?php endif; ?>
         </div>
         <?php endif; ?>
     </div>
@@ -748,6 +814,93 @@ function openDashMissModal(id, title, reason) {
     document.getElementById('dash-miss-label').textContent = title;
     document.getElementById('dash-miss-reason').value = reason || '';
     document.getElementById('dash-miss-habit-modal').classList.remove('hidden');
+}
+</script>
+<?php endif; ?>
+
+<?php if (!empty($userFeatures['ledger'])): ?>
+<!-- Dashboard Quick Expense / Income Modal -->
+<div id="dash-finance-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-zinc-950/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if (event.target === this) document.getElementById('dash-finance-modal').classList.add('hidden')">
+    <div class="relative w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-[#18181b] shadow-2xl p-5 sm:p-6 pb-8 sm:pb-6 safe-bottom space-y-4 mobile-sheet">
+        <div class="w-10 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700 mx-auto sm:hidden"></div>
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800/60">
+            <h3 id="dash-fin-modal-title" class="text-sm font-semibold text-zinc-900 dark:text-white">Quick Expense</h3>
+            <button type="button" onclick="document.getElementById('dash-finance-modal').classList.add('hidden')" class="w-6 h-6 rounded-lg text-zinc-400 hover:text-zinc-600 flex items-center justify-center cursor-pointer">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <form action="actions.php?action=create_ledger_entry" method="POST" class="space-y-3">
+            <?= csrfField() ?>
+            <input type="hidden" name="redirect_to" value="index.php">
+            <input type="hidden" name="type" id="dash-fin-type" value="expense">
+            <input type="hidden" name="status" value="paid">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-500 mb-1">Amount (INR)</label>
+                    <input type="number" step="0.01" min="0" name="amount_inr" id="dash-fin-amount" required placeholder="0.00" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-sm font-mono font-semibold text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-500 mb-1">Date</label>
+                    <input type="date" name="entry_date" value="<?= e($today) ?>" required class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs font-mono text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
+                </div>
+            </div>
+            <div>
+                <label class="block text-[11px] font-medium text-zinc-500 mb-1">Title</label>
+                <input type="text" name="title" required placeholder="e.g. Lunch, Petrol, Client payout..." class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-500 mb-1">Category</label>
+                    <input type="text" name="category" id="dash-fin-category" required placeholder="Food & Dining" list="dash-fin-cat-list" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
+                    <datalist id="dash-fin-cat-list">
+                        <option value="Food & Dining">
+                        <option value="Groceries">
+                        <option value="Fuel & Transport">
+                        <option value="Bills & Recharges">
+                        <option value="Subscriptions">
+                        <option value="Shopping">
+                        <option value="Health">
+                        <option value="Salary / Stipend">
+                        <option value="Freelance Milestone">
+                        <option value="Misc Expense">
+                    </datalist>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-500 mb-1">Method</label>
+                    <select name="payment_method" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
+                        <option value="upi">UPI</option>
+                        <option value="bank">Bank Transfer</option>
+                        <option value="cash">Cash</option>
+                        <option value="card">Card</option>
+                    </select>
+                </div>
+            </div>
+            <?php if (!empty($dashFinance['accounts'])): ?>
+            <div>
+                <label class="block text-[11px] font-medium text-zinc-500 mb-1">Account / Wallet</label>
+                <select name="account_id" class="w-full bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white rounded-xl px-3 py-2 border-0 focus:outline-none">
+                    <option value="">None / Unassigned</option>
+                    <?php foreach ($dashFinance['accounts'] as $dfa): ?>
+                        <option value="<?= e($dfa['id']) ?>" <?= $dfa['id'] === $dashFinance['default_account_id'] ? 'selected' : '' ?>><?= e($dfa['name']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <?php endif; ?>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="document.getElementById('dash-finance-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-xl text-xs text-zinc-500 cursor-pointer">Cancel</button>
+                <button type="submit" class="px-4 py-1.5 rounded-xl text-xs font-medium bg-zinc-800 dark:bg-zinc-200 text-white dark:text-zinc-900 cursor-pointer">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+function openDashFinanceModal(type) {
+    document.getElementById('dash-fin-type').value = type;
+    document.getElementById('dash-fin-modal-title').textContent = (type === 'income') ? 'Quick Income' : 'Quick Expense';
+    document.getElementById('dash-fin-category').value = (type === 'income') ? 'Freelance Milestone' : 'Food & Dining';
+    document.getElementById('dash-finance-modal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('dash-fin-amount').focus(), 50);
+    if (window.lucide) lucide.createIcons();
 }
 </script>
 <?php endif; ?>

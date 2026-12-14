@@ -74,7 +74,12 @@ class Database
             $hasTopicPhase = (bool)$pdo->query("SHOW COLUMNS FROM `learning_topics` LIKE 'phase'")->fetchColumn();
             $hasPushSubs = (bool)$pdo->query("SHOW TABLES LIKE 'push_subscriptions'")->fetchColumn();
             $hasDomainModules = (bool)$pdo->query("SHOW TABLES LIKE 'maintenance_logs'")->fetchColumn();
-            if ($hasIdeas && $hasOAuth && $hasHabits && $hasSleep && $hasWakeTime && $hasProjectType && $hasProjectScope && $hasTopicPhase && $hasPushSubs && $hasDomainModules) {
+            $hasFinanceAccounts = (bool)$pdo->query("SHOW TABLES LIKE 'finance_accounts'")->fetchColumn();
+            $hasLedgerAccountCol = false;
+            if ((bool)$pdo->query("SHOW TABLES LIKE 'ledger_entries'")->fetchColumn()) {
+                $hasLedgerAccountCol = (bool)$pdo->query("SHOW COLUMNS FROM `ledger_entries` LIKE 'account_id'")->fetchColumn();
+            }
+            if ($hasIdeas && $hasOAuth && $hasHabits && $hasSleep && $hasWakeTime && $hasProjectType && $hasProjectScope && $hasTopicPhase && $hasPushSubs && $hasDomainModules && $hasFinanceAccounts && $hasLedgerAccountCol) {
                 return;
             }
             if (!$hasTopicPhase) {
@@ -252,6 +257,18 @@ class Database
                     }
                 }
             }
+            if (!$hasFinanceAccounts) {
+                $finMigPath = __DIR__ . '/migrations/003_personal_finance.sql';
+                if (is_file($finMigPath)) {
+                    $finMigSql = file_get_contents($finMigPath);
+                    if ($finMigSql) {
+                        $pdo->exec($finMigSql);
+                    }
+                }
+            }
+            if (!$hasLedgerAccountCol && (bool)$pdo->query("SHOW TABLES LIKE 'ledger_entries'")->fetchColumn()) {
+                $pdo->exec("ALTER TABLE `ledger_entries` ADD COLUMN `account_id` VARCHAR(36) DEFAULT NULL AFTER `project_id`, ADD COLUMN `payment_method` VARCHAR(40) DEFAULT 'upi' AFTER `account_id`, ADD KEY `idx_ledger_account` (`account_id`), ADD CONSTRAINT `fk_ledger_account` FOREIGN KEY (`account_id`) REFERENCES `finance_accounts` (`id`) ON DELETE SET NULL");
+            }
         } catch (Throwable $e) {
             error_log('MySQL schema auto-migration warning: ' . $e->getMessage());
         }
@@ -318,6 +335,23 @@ class Database
             $sql = file_get_contents($schemaPath);
             if ($sql) {
                 $pdo->exec($sql);
+            }
+        }
+        $hasFinAccSqlite = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='finance_accounts'")->fetchColumn();
+        if (!$hasFinAccSqlite && is_file($schemaPath)) {
+            $sql = file_get_contents($schemaPath);
+            if ($sql) {
+                $pdo->exec($sql);
+            }
+        }
+        $ledgerCols = $pdo->query("PRAGMA table_info(ledger_entries)")->fetchAll(PDO::FETCH_COLUMN, 1);
+        if (!empty($ledgerCols)) {
+            if (!in_array('account_id', $ledgerCols, true)) {
+                $pdo->exec("ALTER TABLE ledger_entries ADD COLUMN account_id TEXT DEFAULT NULL");
+                $pdo->exec("CREATE INDEX IF NOT EXISTS idx_ledger_account ON ledger_entries (account_id)");
+            }
+            if (!in_array('payment_method', $ledgerCols, true)) {
+                $pdo->exec("ALTER TABLE ledger_entries ADD COLUMN payment_method TEXT DEFAULT 'upi'");
             }
         }
         $topicCols = $pdo->query("PRAGMA table_info(learning_topics)")->fetchAll(PDO::FETCH_COLUMN, 1);

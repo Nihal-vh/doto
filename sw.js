@@ -25,6 +25,7 @@ const PREWARM_ROUTES = [
     './analytics.php',
     './contacts.php',
     './ledger.php',
+    './finance.php',
     './vault.php',
     './journal.php',
     './academics.php',

@@ -391,8 +391,8 @@ require_once __DIR__ . '/includes/layout-start.php';
                                 'key' => 'ledger',
                                 'field' => 'feat_ledger',
                                 'icon' => 'indian-rupee',
-                                'title' => 'Finances & INR Ledger',
-                                'desc' => 'Track income, expenses, pending receivables, and project P&L in INR.',
+                                'title' => 'Personal Finance & Ledger',
+                                'desc' => 'Track daily expenses, incomes, accounts/wallets, budgets, and project P&L in INR.',
                             ],
                             [
                                 'key' => 'vault',

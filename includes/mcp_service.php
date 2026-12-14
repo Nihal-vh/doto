@@ -753,27 +753,30 @@ function getMcpToolsCatalog(): array
         ],
         [
             'name' => 'list_ledger',
-            'description' => 'List INR income, expenses, and receivables with computed summary totals (total_income_inr, total_expense_inr, pending_receivables_inr, net_inr).',
+            'description' => 'List INR personal finance income, expenses, and receivables with computed summary totals and optional account/month/category/project filters.',
             'inputSchema' => [
                 'type' => 'object',
                 'properties' => [
                     'type' => ['type' => 'string', 'enum' => ['all', 'income', 'expense', 'receivable']],
                     'status' => ['type' => 'string', 'enum' => ['all', 'paid', 'pending']],
                     'project_id' => ['type' => 'string'],
+                    'account_id' => ['type' => 'string'],
                     'month' => ['type' => 'string', 'description' => 'Optional YYYY-MM filter'],
                 ],
             ],
         ],
         [
             'name' => 'create_ledger_entry',
-            'description' => 'Log an INR income, expense, or pending receivable entry, optionally linked to a project.',
+            'description' => 'Log an INR personal finance expense, income, or receivable entry, optionally linked to an account/wallet, payment method, and project.',
             'inputSchema' => [
                 'type' => 'object',
                 'properties' => [
                     'type' => ['type' => 'string', 'enum' => ['income', 'expense', 'receivable']],
                     'amount_inr' => ['type' => 'number'],
-                    'category' => ['type' => 'string', 'description' => 'e.g. Freelance Milestone, Hardware BOM, Hosting/Infra, Daily Expense'],
+                    'category' => ['type' => 'string', 'description' => 'e.g. Food & Dining, Transport & Fuel, Bills & Recharges, Subscriptions, Shopping, Salary / Stipend, Freelance Milestone, Hosting/Infra'],
                     'title' => ['type' => 'string'],
+                    'account_id' => ['type' => 'string', 'description' => 'Optional finance account/wallet ID'],
+                    'payment_method' => ['type' => 'string', 'enum' => ['upi', 'bank', 'cash', 'card', 'wallet', 'other']],
                     'project_id' => ['type' => 'string'],
                     'status' => ['type' => 'string', 'enum' => ['paid', 'pending']],
                     'entry_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD (defaults to today)'],
@@ -784,7 +787,7 @@ function getMcpToolsCatalog(): array
         ],
         [
             'name' => 'update_ledger_entry',
-            'description' => 'Update a ledger entry (mark paid/pending, edit amount_inr, entry_date, category, title, project_id, notes).',
+            'description' => 'Update an expense/income/ledger entry (status, amount_inr, entry_date, category, title, account_id, payment_method, project_id, notes).',
             'inputSchema' => [
                 'type' => 'object',
                 'properties' => [
@@ -794,6 +797,8 @@ function getMcpToolsCatalog(): array
                     'amount_inr' => ['type' => 'number'],
                     'category' => ['type' => 'string'],
                     'title' => ['type' => 'string'],
+                    'account_id' => ['type' => 'string'],
+                    'payment_method' => ['type' => 'string', 'enum' => ['upi', 'bank', 'cash', 'card', 'wallet', 'other']],
                     'project_id' => ['type' => 'string'],
                     'entry_date' => ['type' => 'string', 'description' => 'YYYY-MM-DD'],
                     'notes' => ['type' => 'string'],
@@ -803,13 +808,67 @@ function getMcpToolsCatalog(): array
         ],
         [
             'name' => 'delete_ledger_entry',
-            'description' => 'Delete a ledger entry by ID.',
+            'description' => 'Delete a ledger/finance entry by ID.',
             'inputSchema' => [
                 'type' => 'object',
                 'properties' => [
                     'id' => ['type' => 'string'],
                 ],
                 'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'list_finance_accounts',
+            'description' => 'List personal finance accounts/wallets (bank, UPI, cash, card, savings) along with live computed INR balances.',
+            'inputSchema' => $emptyObj,
+        ],
+        [
+            'name' => 'create_finance_account',
+            'description' => 'Create a personal finance account/wallet (e.g. HDFC Savings, UPI / GPay, Cash Wallet).',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'name' => ['type' => 'string'],
+                    'account_type' => ['type' => 'string', 'enum' => ['bank', 'upi', 'cash', 'card', 'savings', 'other']],
+                    'opening_balance' => ['type' => 'number'],
+                    'is_default' => ['type' => 'boolean'],
+                    'notes' => ['type' => 'string'],
+                ],
+                'required' => ['name'],
+            ],
+        ],
+        [
+            'name' => 'delete_finance_account',
+            'description' => 'Delete a personal finance account by ID.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string'],
+                ],
+                'required' => ['id'],
+            ],
+        ],
+        [
+            'name' => 'list_finance_budgets',
+            'description' => 'List monthly spending budgets and compare each against actual INR spending for the requested month.',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'month' => ['type' => 'string', 'description' => 'Optional YYYY-MM (defaults to current month)'],
+                ],
+            ],
+        ],
+        [
+            'name' => 'upsert_finance_budget',
+            'description' => 'Create or update a monthly INR spending budget limit (use category="_monthly_overall_" for overall monthly budget or any category name).',
+            'inputSchema' => [
+                'type' => 'object',
+                'properties' => [
+                    'category' => ['type' => 'string', 'description' => 'e.g. Food & Dining or _monthly_overall_'],
+                    'month_key' => ['type' => 'string', 'description' => 'YYYY-MM or default (recurring)'],
+                    'limit_inr' => ['type' => 'number'],
+                ],
+                'required' => ['limit_inr'],
             ],
         ],
         [
@@ -2529,14 +2588,15 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             return ['deleted' => $stmt->rowCount() > 0, 'id' => $id];
         }
 
-        // --- FINANCES / LEDGER (INR) ---
+        // --- PERSONAL FINANCES / LEDGER (INR) ---
         case 'list_ledger': {
             $type = (string)($args['type'] ?? 'all');
             $status = (string)($args['status'] ?? 'all');
             $projectId = trim((string)($args['project_id'] ?? ''));
+            $accountId = trim((string)($args['account_id'] ?? ''));
             $month = trim((string)($args['month'] ?? ''));
 
-            $sql = 'SELECT l.*, p.name as project_name FROM ledger_entries l LEFT JOIN projects p ON l.project_id = p.id WHERE l.user_id = ?';
+            $sql = 'SELECT l.*, p.name as project_name, fa.name as account_name FROM ledger_entries l LEFT JOIN projects p ON l.project_id = p.id LEFT JOIN finance_accounts fa ON l.account_id = fa.id WHERE l.user_id = ?';
             $params = [$userId];
             if ($type !== 'all' && in_array($type, ['income', 'expense', 'receivable'], true)) {
                 $sql .= ' AND l.type = ?';
@@ -2549,6 +2609,10 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             if ($projectId !== '') {
                 $sql .= ' AND l.project_id = ?';
                 $params[] = $projectId;
+            }
+            if ($accountId !== '') {
+                $sql .= ' AND l.account_id = ?';
+                $params[] = $accountId;
             }
             if (preg_match('/^\d{4}-\d{2}$/', $month)) {
                 $sql .= ' AND substr(l.entry_date, 1, 7) = ?';
@@ -2611,16 +2675,23 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
                 $chk->execute([$projectId, $userId]);
                 if (!$chk->fetch()) throw new InvalidArgumentException('Invalid project_id.');
             }
+            $accountId = !empty($args['account_id']) ? trim((string)$args['account_id']) : null;
+            if ($accountId !== null) {
+                $aChk = $db->prepare('SELECT id FROM finance_accounts WHERE id = ? AND user_id = ? LIMIT 1');
+                $aChk->execute([$accountId, $userId]);
+                if (!$aChk->fetch()) throw new InvalidArgumentException('Invalid account_id.');
+            }
+            $paymentMethod = in_array($args['payment_method'] ?? '', ['upi', 'bank', 'cash', 'card', 'wallet', 'other'], true) ? (string)$args['payment_method'] : 'upi';
             $defaultStatus = $type === 'receivable' ? 'pending' : 'paid';
             $status = in_array($args['status'] ?? '', ['paid', 'pending'], true) ? (string)$args['status'] : $defaultStatus;
             $entryDate = !empty($args['entry_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$args['entry_date']) ? (string)$args['entry_date'] : $today;
             $notes = !empty($args['notes']) ? trim((string)$args['notes']) : null;
 
             $lid = Database::uuid();
-            $db->prepare('INSERT INTO ledger_entries (id, user_id, type, amount_inr, category, title, project_id, status, entry_date, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-               ->execute([$lid, $userId, $type, $amount, $category, $title, $projectId, $status, $entryDate, $notes, $now, $now]);
+            $db->prepare('INSERT INTO ledger_entries (id, user_id, type, amount_inr, category, title, project_id, account_id, payment_method, status, entry_date, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$lid, $userId, $type, $amount, $category, $title, $projectId, $accountId, $paymentMethod, $status, $entryDate, $notes, $now, $now]);
 
-            $stmt = $db->prepare('SELECT l.*, p.name as project_name FROM ledger_entries l LEFT JOIN projects p ON l.project_id = p.id WHERE l.id = ?');
+            $stmt = $db->prepare('SELECT l.*, p.name as project_name, fa.name as account_name FROM ledger_entries l LEFT JOIN projects p ON l.project_id = p.id LEFT JOIN finance_accounts fa ON l.account_id = fa.id WHERE l.id = ?');
             $stmt->execute([$lid]);
             return ['created' => $stmt->fetch()];
         }
@@ -2644,13 +2715,20 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
                 $chk->execute([$projectId, $userId]);
                 if (!$chk->fetch()) throw new InvalidArgumentException('Invalid project_id.');
             }
+            $accountId = array_key_exists('account_id', $args) ? (!empty($args['account_id']) ? trim((string)$args['account_id']) : null) : ($existing['account_id'] ?? null);
+            if ($accountId !== null) {
+                $aChk = $db->prepare('SELECT id FROM finance_accounts WHERE id = ? AND user_id = ? LIMIT 1');
+                $aChk->execute([$accountId, $userId]);
+                if (!$aChk->fetch()) throw new InvalidArgumentException('Invalid account_id.');
+            }
+            $paymentMethod = in_array($args['payment_method'] ?? '', ['upi', 'bank', 'cash', 'card', 'wallet', 'other'], true) ? (string)$args['payment_method'] : ($existing['payment_method'] ?? 'upi');
             $entryDate = !empty($args['entry_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$args['entry_date']) ? (string)$args['entry_date'] : $existing['entry_date'];
             $notes = array_key_exists('notes', $args) ? (trim((string)$args['notes']) ?: null) : $existing['notes'];
 
-            $db->prepare('UPDATE ledger_entries SET type = ?, amount_inr = ?, category = ?, title = ?, project_id = ?, status = ?, entry_date = ?, notes = ?, updated_at = ? WHERE id = ? AND user_id = ?')
-               ->execute([$type, $amount, $category, $title, $projectId, $status, $entryDate, $notes, $now, $id, $userId]);
+            $db->prepare('UPDATE ledger_entries SET type = ?, amount_inr = ?, category = ?, title = ?, project_id = ?, account_id = ?, payment_method = ?, status = ?, entry_date = ?, notes = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+               ->execute([$type, $amount, $category, $title, $projectId, $accountId, $paymentMethod, $status, $entryDate, $notes, $now, $id, $userId]);
 
-            $outStmt = $db->prepare('SELECT l.*, p.name as project_name FROM ledger_entries l LEFT JOIN projects p ON l.project_id = p.id WHERE l.id = ?');
+            $outStmt = $db->prepare('SELECT l.*, p.name as project_name, fa.name as account_name FROM ledger_entries l LEFT JOIN projects p ON l.project_id = p.id LEFT JOIN finance_accounts fa ON l.account_id = fa.id WHERE l.id = ?');
             $outStmt->execute([$id]);
             return ['updated' => $outStmt->fetch()];
         }
@@ -2660,6 +2738,116 @@ function executeMcpTool(PDO $db, array $user, string $name, array $args): array
             $stmt = $db->prepare('DELETE FROM ledger_entries WHERE id = ? AND user_id = ?');
             $stmt->execute([$id, $userId]);
             return ['deleted' => $stmt->rowCount() > 0, 'id' => $id];
+        }
+
+        case 'list_finance_accounts': {
+            $accStmt = $db->prepare('SELECT * FROM finance_accounts WHERE user_id = ? ORDER BY is_default DESC, name ASC');
+            $accStmt->execute([$userId]);
+            $accounts = $accStmt->fetchAll();
+
+            $flowStmt = $db->prepare('SELECT account_id, type, status, amount_inr FROM ledger_entries WHERE user_id = ? AND account_id IS NOT NULL');
+            $flowStmt->execute([$userId]);
+            $flows = [];
+            foreach ($flowStmt->fetchAll() as $r) {
+                $aid = (string)$r['account_id'];
+                if (!isset($flows[$aid])) $flows[$aid] = 0.0;
+                $amt = (float)$r['amount_inr'];
+                if ($r['type'] === 'income' || ($r['type'] === 'receivable' && $r['status'] === 'paid')) {
+                    $flows[$aid] += $amt;
+                } elseif ($r['type'] === 'expense' && $r['status'] === 'paid') {
+                    $flows[$aid] -= $amt;
+                }
+            }
+            $totalBalance = 0.0;
+            foreach ($accounts as &$acc) {
+                $acc['opening_balance'] = round((float)$acc['opening_balance'], 2);
+                $acc['current_balance_inr'] = round($acc['opening_balance'] + ($flows[$acc['id']] ?? 0.0), 2);
+                $acc['is_default'] = (int)$acc['is_default'] === 1;
+                $totalBalance += $acc['current_balance_inr'];
+            }
+            unset($acc);
+            return ['accounts' => $accounts, 'total_balance_inr' => round($totalBalance, 2)];
+        }
+
+        case 'create_finance_account': {
+            $accName = trim((string)($args['name'] ?? ''));
+            if ($accName === '') throw new InvalidArgumentException('name is required.');
+            $accType = in_array($args['account_type'] ?? '', ['bank', 'upi', 'cash', 'card', 'savings', 'other'], true) ? (string)$args['account_type'] : 'bank';
+            $opening = isset($args['opening_balance']) && is_numeric($args['opening_balance']) ? round((float)$args['opening_balance'], 2) : 0.0;
+            $isDefault = !empty($args['is_default']) ? 1 : 0;
+            $notes = !empty($args['notes']) ? trim((string)$args['notes']) : null;
+            if ($isDefault) {
+                $db->prepare('UPDATE finance_accounts SET is_default = 0 WHERE user_id = ?')->execute([$userId]);
+            }
+            $aid = Database::uuid();
+            $db->prepare('INSERT INTO finance_accounts (id, user_id, name, account_type, opening_balance, is_default, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+               ->execute([$aid, $userId, $accName, $accType, $opening, $isDefault, $notes, $now, $now]);
+            $stmt = $db->prepare('SELECT * FROM finance_accounts WHERE id = ?');
+            $stmt->execute([$aid]);
+            return ['created' => $stmt->fetch()];
+        }
+
+        case 'delete_finance_account': {
+            $id = trim((string)($args['id'] ?? ''));
+            $stmt = $db->prepare('DELETE FROM finance_accounts WHERE id = ? AND user_id = ?');
+            $stmt->execute([$id, $userId]);
+            return ['deleted' => $stmt->rowCount() > 0, 'id' => $id];
+        }
+
+        case 'list_finance_budgets': {
+            $month = !empty($args['month']) && preg_match('/^\d{4}-\d{2}$/', (string)$args['month']) ? (string)$args['month'] : substr($today, 0, 7);
+            $bStmt = $db->prepare('SELECT * FROM finance_budgets WHERE user_id = ? AND month_key IN (?, "default") ORDER BY month_key DESC, category ASC');
+            $bStmt->execute([$userId, $month]);
+            $budgets = $bStmt->fetchAll();
+
+            $sStmt = $db->prepare('SELECT category, SUM(amount_inr) as spent FROM ledger_entries WHERE user_id = ? AND type = "expense" AND substr(entry_date, 1, 7) = ? GROUP BY category');
+            $sStmt->execute([$userId, $month]);
+            $spentByCat = [];
+            $totalSpent = 0.0;
+            foreach ($sStmt->fetchAll() as $sr) {
+                $amt = round((float)$sr['spent'], 2);
+                $spentByCat[$sr['category']] = $amt;
+                $totalSpent += $amt;
+            }
+            foreach ($budgets as &$bRow) {
+                $bRow['limit_inr'] = round((float)$bRow['limit_inr'], 2);
+                $spent = ($bRow['category'] === '_monthly_overall_') ? $totalSpent : ($spentByCat[$bRow['category']] ?? 0.0);
+                $bRow['spent_inr'] = round($spent, 2);
+                $bRow['remaining_inr'] = round($bRow['limit_inr'] - $spent, 2);
+                $bRow['percent_used'] = $bRow['limit_inr'] > 0 ? round(($spent / $bRow['limit_inr']) * 100, 1) : 0.0;
+            }
+            unset($bRow);
+            return ['month' => $month, 'budgets' => $budgets, 'total_spent_inr' => round($totalSpent, 2)];
+        }
+
+        case 'upsert_finance_budget': {
+            $category = trim((string)($args['category'] ?? '_monthly_overall_'));
+            if ($category === '') $category = '_monthly_overall_';
+            $monthKey = trim((string)($args['month_key'] ?? 'default'));
+            if ($monthKey !== 'default' && !preg_match('/^\d{4}-\d{2}$/', $monthKey)) {
+                $monthKey = 'default';
+            }
+            if (!isset($args['limit_inr']) || !is_numeric($args['limit_inr']) || (float)$args['limit_inr'] <= 0) {
+                throw new InvalidArgumentException('limit_inr must be a positive number.');
+            }
+            $limit = round((float)$args['limit_inr'], 2);
+            $chk = $db->prepare('SELECT id FROM finance_budgets WHERE user_id = ? AND category = ? AND month_key = ? LIMIT 1');
+            $chk->execute([$userId, $category, $monthKey]);
+            $existingId = $chk->fetchColumn();
+            if ($existingId) {
+                $db->prepare('UPDATE finance_budgets SET limit_inr = ?, updated_at = ? WHERE id = ?')
+                   ->execute([$limit, $now, $existingId]);
+                $bid = $existingId;
+                $action = 'updated';
+            } else {
+                $bid = Database::uuid();
+                $db->prepare('INSERT INTO finance_budgets (id, user_id, category, month_key, limit_inr, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+                   ->execute([$bid, $userId, $category, $monthKey, $limit, $now, $now]);
+                $action = 'created';
+            }
+            $out = $db->prepare('SELECT * FROM finance_budgets WHERE id = ?');
+            $out->execute([$bid]);
+            return ['upserted' => $out->fetch(), 'action' => $action];
         }
 
         // --- VAULT SNIPPETS ---

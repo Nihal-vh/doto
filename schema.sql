@@ -412,7 +412,38 @@ CREATE TABLE `project_contacts` (
   CONSTRAINT `fk_pc_contact` FOREIGN KEY (`contact_id`) REFERENCES `contacts` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 24. Table structure for table `ledger_entries` (Finances & Project Ledger in INR)
+-- 24. Table structure for table `finance_accounts` (Personal Finance Wallets / Bank / UPI / Cash)
+CREATE TABLE `finance_accounts` (
+  `id` VARCHAR(36) NOT NULL,
+  `user_id` VARCHAR(36) NOT NULL,
+  `name` VARCHAR(100) NOT NULL,
+  `account_type` ENUM('bank', 'upi', 'cash', 'card', 'savings', 'other') NOT NULL DEFAULT 'bank',
+  `opening_balance` DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+  `is_default` TINYINT(1) NOT NULL DEFAULT 0,
+  `notes` TEXT DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_fin_acc_user` (`user_id`, `is_default`),
+  CONSTRAINT `fk_fin_acc_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 25. Table structure for table `finance_budgets` (Monthly Budgets & Category Spending Limits in INR)
+CREATE TABLE `finance_budgets` (
+  `id` VARCHAR(36) NOT NULL,
+  `user_id` VARCHAR(36) NOT NULL,
+  `category` VARCHAR(80) NOT NULL,
+  `month_key` VARCHAR(10) NOT NULL DEFAULT 'default',
+  `limit_inr` DECIMAL(12, 2) NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_fin_budget_user_cat_month` (`user_id`, `category`, `month_key`),
+  KEY `idx_fin_budget_user` (`user_id`),
+  CONSTRAINT `fk_fin_budget_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 26. Table structure for table `ledger_entries` (Personal Finances & Project Ledger in INR)
 CREATE TABLE `ledger_entries` (
   `id` VARCHAR(36) NOT NULL,
   `user_id` VARCHAR(36) NOT NULL,
@@ -421,6 +452,8 @@ CREATE TABLE `ledger_entries` (
   `category` VARCHAR(80) NOT NULL,
   `title` VARCHAR(200) NOT NULL,
   `project_id` VARCHAR(36) DEFAULT NULL,
+  `account_id` VARCHAR(36) DEFAULT NULL,
+  `payment_method` VARCHAR(40) DEFAULT 'upi',
   `status` ENUM('paid', 'pending') NOT NULL DEFAULT 'paid',
   `entry_date` DATE NOT NULL,
   `notes` TEXT DEFAULT NULL,
@@ -430,8 +463,10 @@ CREATE TABLE `ledger_entries` (
   KEY `idx_ledger_user_date` (`user_id`, `entry_date`),
   KEY `idx_ledger_user_type_status` (`user_id`, `type`, `status`),
   KEY `idx_ledger_project` (`project_id`),
+  KEY `idx_ledger_account` (`account_id`),
   CONSTRAINT `fk_ledger_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_ledger_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE SET NULL
+  CONSTRAINT `fk_ledger_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_ledger_account` FOREIGN KEY (`account_id`) REFERENCES `finance_accounts` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 25. Table structure for table `vault_snippets` (Deploy Commands, Configs & Reference Notes)
