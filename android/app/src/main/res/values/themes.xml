@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Doto" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/doto_text_light</item>
+        <item name="colorOnPrimary">@color/doto_surface_light</item>
+        <item name="colorSurface">@color/doto_surface_light</item>
+        <item name="colorOnSurface">@color/doto_text_light</item>
+        <item name="android:windowBackground">@color/doto_bg_light</item>
+        <item name="android:statusBarColor">@color/doto_bg_light</item>
+        <item name="android:navigationBarColor">@color/doto_bg_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

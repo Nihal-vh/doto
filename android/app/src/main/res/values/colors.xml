@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="doto_bg_light">#F4F4F5</color>
+    <color name="doto_surface_light">#FFFFFF</color>
+    <color name="doto_surface_subtle_light">#FAFAFA</color>
+    <color name="doto_border_light">#E4E4E7</color>
+    <color name="doto_text_light">#18181B</color>
+    <color name="doto_muted_light">#71717A</color>
+
+    <color name="doto_bg_dark">#111113</color>
+    <color name="doto_surface_dark">#18181B</color>
+    <color name="doto_surface_subtle_dark">#202023</color>
+    <color name="doto_border_dark">#27272A</color>
+    <color name="doto_text_dark">#FAFAFA</color>
+    <color name="doto_muted_dark">#A1A1AA</color>
+
+    <color name="doto_emerald">#10B981</color>
+    <color name="doto_rose">#F43F5E</color>
+    <color name="doto_amber">#F59E0B</color>
+</resources>

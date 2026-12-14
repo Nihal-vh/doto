@@ -85,6 +85,11 @@ require_once __DIR__ . '/includes/header.php';
                 <a href="register.php" class="font-medium text-zinc-800 dark:text-white underline underline-offset-4 hover:opacity-80 ml-0.5">
                     Sign up
                 </a>
+                <div id="android-login-server-wrap" class="hidden mt-2.5">
+                    <button type="button" onclick="if (window.DotoAndroid) window.DotoAndroid.openSettings();" class="text-[11px] font-mono text-zinc-400 hover:text-zinc-800 dark:hover:text-white underline underline-offset-4 cursor-pointer">
+                        Server URL &amp; App Settings
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -96,14 +101,26 @@ require_once __DIR__ . '/includes/header.php';
         if (isDark) {
             document.documentElement.classList.remove('dark');
             localStorage.setItem('doto_theme', 'light');
+            if (window.DotoAndroid && window.DotoAndroid.setTheme) window.DotoAndroid.setTheme(false);
         } else {
             document.documentElement.classList.add('dark');
             localStorage.setItem('doto_theme', 'dark');
+            if (window.DotoAndroid && window.DotoAndroid.setTheme) window.DotoAndroid.setTheme(true);
         }
         if (window.lucide) lucide.createIcons();
     }
     document.addEventListener('DOMContentLoaded', function() {
         if (window.lucide) lucide.createIcons();
+        if (window.DotoAndroid) {
+            if (typeof window.DotoAndroid.setTheme === 'function') {
+                window.DotoAndroid.setTheme(document.documentElement.classList.contains('dark'));
+            }
+            if (typeof window.DotoAndroid.clearSessionToken === 'function') {
+                window.DotoAndroid.clearSessionToken();
+            }
+            const wrap = document.getElementById('android-login-server-wrap');
+            if (wrap) wrap.classList.remove('hidden');
+        }
     });
 </script>
 </body>

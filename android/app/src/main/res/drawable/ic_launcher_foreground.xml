@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Concentric rhythm ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M256,68a188,188 0 1,0 0,376a188,188 0 1,0 0,-376"
+        android:strokeWidth="2"
+        android:strokeColor="#14FFFFFF" />
+    <!-- Geometric D-Portal -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M156,304V168C156,154.745 166.745,144 180,144H244C308,144 360,194.144 360,256C360,317.856 308,368 244,368H216"
+        android:strokeWidth="34"
+        android:strokeColor="#F4F4F5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Completion Checkmark -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M210,258L238,286L294,226"
+        android:strokeWidth="28"
+        android:strokeColor="#E4E4E7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Emerald Focus Anchor Dot -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M156,346a22,22 0 1,0 0,44a22,22 0 1,0 0,-44" />
+</vector>

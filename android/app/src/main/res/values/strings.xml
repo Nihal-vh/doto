@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DOTO</string>
+    <string name="settings_title">Server &amp; Notifications</string>
+    <string name="offline_title">Unable to reach your DOTO server</string>
+    <string name="offline_subtitle">Check your internet connection or verify your server URL.</string>
+    <string name="retry">Retry</string>
+    <string name="server_settings">Server Settings</string>
+</resources>

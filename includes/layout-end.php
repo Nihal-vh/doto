@@ -179,6 +179,14 @@ $isMoreActive = in_array($activeNav ?? '', ['habits', 'goals', 'ideas', 'learnin
 
         <!-- Install / Theme / Sign out -->
         <div class="space-y-2 pt-1">
+            <button type="button" id="android-server-settings-btn" onclick="closeMobileMoreSheet(); if (window.DotoAndroid) window.DotoAndroid.openSettings();" class="hidden w-full flex items-center justify-between p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#202023] text-zinc-800 dark:text-zinc-200 text-xs font-semibold cursor-pointer active:scale-[0.99] transition">
+                <span class="flex items-center gap-2">
+                    <i data-lucide="server" class="w-4 h-4"></i>
+                    <span>Server &amp; Mobile Notifications</span>
+                </span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
+            </button>
+
             <button type="button" onclick="closeMobileMoreSheet(); installDotoApp();" class="pwa-install-btn hidden w-full flex items-center justify-between p-3.5 rounded-2xl bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 text-xs font-semibold cursor-pointer active:scale-[0.99] transition">
                 <span class="flex items-center gap-2">
                     <i data-lucide="smartphone" class="w-4 h-4"></i>
@@ -225,14 +233,22 @@ $isMoreActive = in_array($activeNav ?? '', ['habits', 'goals', 'ideas', 'learnin
     }
 
     // Theme Switcher Logic
+    function syncAndroidTheme(isDark) {
+        if (window.DotoAndroid && typeof window.DotoAndroid.setTheme === 'function') {
+            try { window.DotoAndroid.setTheme(Boolean(isDark)); } catch (_) {}
+        }
+    }
+
     function toggleTheme() {
         const isDark = document.documentElement.classList.contains('dark');
         if (isDark) {
             document.documentElement.classList.remove('dark');
             localStorage.setItem('doto_theme', 'light');
+            syncAndroidTheme(false);
         } else {
             document.documentElement.classList.add('dark');
             localStorage.setItem('doto_theme', 'dark');
+            syncAndroidTheme(true);
         }
         if (window.lucide) {
             lucide.createIcons();
@@ -296,10 +312,26 @@ $isMoreActive = in_array($activeNav ?? '', ['habits', 'goals', 'ideas', 'learnin
         }
     };
 
-    // Initialize Lucide Icons
+    // Initialize Lucide Icons + Native Android App Bridge Sync
     document.addEventListener('DOMContentLoaded', function() {
         if (window.lucide) {
             lucide.createIcons();
+        }
+        if (window.DotoAndroid) {
+            syncAndroidTheme(document.documentElement.classList.contains('dark'));
+            const androidBtn = document.getElementById('android-server-settings-btn');
+            if (androidBtn) androidBtn.classList.remove('hidden');
+            document.querySelectorAll('.pwa-install-btn').forEach((el) => el.classList.add('hidden'));
+            if (typeof window.DotoAndroid.syncSessionToken === 'function') {
+                fetch('api.php?action=session_token', { credentials: 'same-origin' })
+                    .then((r) => r.ok ? r.json() : null)
+                    .then((data) => {
+                        if (data && data.token) {
+                            window.DotoAndroid.syncSessionToken(String(data.token));
+                        }
+                    })
+                    .catch(() => {});
+            }
         }
     });
 </script>
