@@ -640,7 +640,7 @@
                             Direct release-signed APK for you &amp; your friends — zero Play Store required, native background reminders included.
                         </p>
                     </div>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">v1.0.0 · 1.8 MB</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">v2.0.0 · 1.9 MB</span>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">

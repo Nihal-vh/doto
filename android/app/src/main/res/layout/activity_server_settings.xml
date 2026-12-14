@@ -75,7 +75,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Defaults to https://doto.nihalvh.com. Both you and your friend can sign in with your own accounts, or switch to a custom server."
+                    android:text="Defaults to https://nihvhdoto.syntista.com. Both you and your friend can sign in with your own accounts, or switch to a custom server."
                     android:textColor="@color/doto_muted"
                     android:textSize="12sp" />
 
@@ -96,7 +96,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFamily="monospace"
-                        android:hint="https://doto.nihalvh.com"
+                        android:hint="https://nihvhdoto.syntista.com"
                         android:inputType="textUri"
                         android:maxLines="1"
                         android:textColor="@color/doto_text"
@@ -139,7 +139,7 @@
                         android:layout_marginStart="10dp"
                         android:layout_weight="1"
                         android:backgroundTint="@color/doto_btn_bg"
-                        android:text="Save &amp; Open"
+                        android:text="Save URL"
                         android:textAllCaps="false"
                         android:textColor="@color/doto_btn_text"
                         android:textSize="13sp"
@@ -234,6 +234,64 @@
                         app:cornerRadius="12dp"
                         app:strokeColor="@color/doto_border" />
                 </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Account Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            app:cardBackgroundColor="@color/doto_surface"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/doto_border"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="18dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/txtAccountName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Signed out"
+                        android:textColor="@color/doto_text"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/txtAccountEmail"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="monospace"
+                        android:text="No active session"
+                        android:textColor="@color/doto_muted"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSignOut"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:text="Sign Out"
+                    android:textAllCaps="false"
+                    android:textColor="@color/doto_rose"
+                    android:textSize="12sp"
+                    app:cornerRadius="12dp"
+                    app:strokeColor="@color/doto_border" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

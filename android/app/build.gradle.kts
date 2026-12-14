@@ -19,10 +19,10 @@ android {
         applicationId = "com.nihalvh.doto"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "2.0.0"
 
-        buildConfigField("String", "DEFAULT_SERVER_URL", "\"https://doto.nihalvh.com\"")
+        buildConfigField("String", "DEFAULT_SERVER_URL", "\"https://nihvhdoto.syntista.com\"")
     }
 
     signingConfigs {

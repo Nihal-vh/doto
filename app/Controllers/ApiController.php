@@ -66,6 +66,45 @@ class ApiController extends Controller
             ]);
         }
 
+        if ($action === 'register') {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                $this->json(['success' => false, 'message' => 'POST required.'], 405);
+            }
+            $body = $this->readJsonOrPostBody();
+            $name = trim((string)($body['name'] ?? ''));
+            $email = strtolower(trim((string)($body['email'] ?? '')));
+            $password = (string)($body['password'] ?? '');
+            if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 6) {
+                $this->json(['success' => false, 'message' => 'Valid name, email, and password (6+ chars) required.'], 400);
+            }
+            $chk = $this->db->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
+            $chk->execute([$email]);
+            if ($chk->fetch()) {
+                $this->json(['success' => false, 'message' => 'An account with this email already exists.'], 409);
+            }
+            $uid = \Database::uuid();
+            $hash = password_hash($password, PASSWORD_DEFAULT);
+            $this->db->prepare('INSERT INTO users (id, email, password_hash, name) VALUES (?, ?, ?, ?)')
+                     ->execute([$uid, $email, $hash, $name]);
+            $userStmt = $this->db->prepare('SELECT id, email, name, avatar_url, preferences, created_at FROM users WHERE id = ? LIMIT 1');
+            $userStmt->execute([$uid]);
+            $user = $userStmt->fetch();
+            $jwt = \createAuthJwt($uid, $email, $name, $hash);
+            $this->json([
+                'success' => true,
+                'token' => $jwt,
+                'token_type' => 'Bearer',
+                'expires_in' => AUTH_TTL_SECONDS,
+                'user' => [
+                    'id' => $uid,
+                    'name' => $name,
+                    'email' => $email,
+                    'avatar_url' => $user['avatar_url'] ?? null,
+                    'features' => $user ? \getUserFeatures($user) : [],
+                ],
+            ], 201);
+        }
+
         $user = $this->authenticateMobileUser();
         if (!$user) {
             $this->json(['success' => false, 'message' => 'Unauthorized. Sign in required.'], 401);

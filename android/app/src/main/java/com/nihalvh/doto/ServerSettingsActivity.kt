@@ -2,12 +2,11 @@ package com.nihalvh.doto
 
 import android.Manifest
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.View
-import android.webkit.WebStorage
-import android.webkit.WebView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -16,15 +15,13 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.nihalvh.doto.databinding.ActivityServerSettingsBinding
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 import kotlin.concurrent.thread
 
 class ServerSettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityServerSettingsBinding
     private lateinit var prefs: PrefsStore
+    private lateinit var api: DotoApiClient
 
     private val permLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -45,7 +42,9 @@ class ServerSettingsActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityServerSettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
         prefs = PrefsStore(this)
+        api = DotoApiClient(this)
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
@@ -60,7 +59,8 @@ class ServerSettingsActivity : AppCompatActivity() {
 
         binding.editServerUrl.setText(prefs.serverUrl)
         binding.switchNotifications.isChecked = prefs.notificationsEnabled
-        binding.txtAppVersion.text = "DOTO Android v${BuildConfig.VERSION_NAME} · ${prefs.cadenceMinutes}m cadence"
+        binding.txtAppVersion.text = "DOTO Native v${BuildConfig.VERSION_NAME} · ${prefs.cadenceMinutes}m cadence"
+        updateAccountUi()
 
         binding.btnBack.setOnClickListener { finish() }
 
@@ -74,10 +74,19 @@ class ServerSettingsActivity : AppCompatActivity() {
             val changed = candidate != prefs.serverUrl
             prefs.serverUrl = candidate
             if (changed) {
-                prefs.bearerToken = ""
+                prefs.clearSession()
+                DotoCache.clearAll(this)
+                Toast.makeText(this, "Server updated. Please sign in.", Toast.LENGTH_SHORT).show()
+                startActivity(
+                    Intent(this, LoginActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                )
+                finish()
+            } else {
+                setResult(Activity.RESULT_OK)
+                finish()
             }
-            setResult(Activity.RESULT_OK)
-            finish()
         }
 
         binding.switchNotifications.setOnCheckedChangeListener { _, isChecked ->
@@ -97,7 +106,7 @@ class ServerSettingsActivity : AppCompatActivity() {
 
         binding.btnCheckRemindersNow.setOnClickListener {
             if (prefs.bearerToken.isBlank()) {
-                Toast.makeText(this, "Sign in inside DOTO first so reminders can sync.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Sign in first so reminders can sync.", Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -111,9 +120,31 @@ class ServerSettingsActivity : AppCompatActivity() {
         }
 
         binding.btnClearCache.setOnClickListener {
-            WebView(this).clearCache(true)
-            WebStorage.getInstance().deleteAllData()
-            Toast.makeText(this, "Web cache cleared.", Toast.LENGTH_SHORT).show()
+            DotoCache.clearAll(this)
+            Toast.makeText(this, "Local cache cleared.", Toast.LENGTH_SHORT).show()
+        }
+
+        binding.btnSignOut.setOnClickListener {
+            prefs.clearSession()
+            DotoCache.clearAll(this)
+            startActivity(
+                Intent(this, LoginActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                }
+            )
+            finish()
+        }
+    }
+
+    private fun updateAccountUi() {
+        if (prefs.bearerToken.isBlank()) {
+            binding.txtAccountName.text = "Not signed in"
+            binding.txtAccountEmail.text = "Tap back to sign in"
+            binding.btnSignOut.visibility = View.GONE
+        } else {
+            binding.txtAccountName.text = prefs.userName.ifBlank { "DOTO User" }
+            binding.txtAccountEmail.text = prefs.userEmail.ifBlank { prefs.serverUrl }
+            binding.btnSignOut.visibility = View.VISIBLE
         }
     }
 
@@ -123,33 +154,15 @@ class ServerSettingsActivity : AppCompatActivity() {
         binding.txtPingStatus.text = "Connecting to $serverUrl/api.php?action=ping ..."
 
         thread {
-            val url = "$serverUrl/api.php?action=ping"
-            var statusMsg = ""
-            var ok = false
-            try {
-                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 8_000
-                    readTimeout = 8_000
-                }
-                val code = conn.responseCode
-                val body = conn.inputStream.bufferedReader().use { it.readText() }
-                conn.disconnect()
-                val json = JSONObject(body)
-                if (code == 200 && json.optBoolean("ok", false)) {
-                    ok = true
-                    statusMsg = "OK · ${json.optString("app", "DOTO")} v${json.optString("version", "1.0")} reachable"
-                } else {
-                    statusMsg = "Unexpected response (HTTP $code)"
-                }
-            } catch (e: Exception) {
-                statusMsg = "Failed: ${e.message}"
+            val res = api.ping(serverUrl)
+            val ok = res.ok && res.data?.optBoolean("ok", false) == true
+            val statusMsg = if (ok) {
+                "OK · ${res.data?.optString("app", "DOTO")} v${res.data?.optString("version", "1.0")} reachable"
+            } else {
+                "Failed: ${res.error}"
             }
-
             runOnUiThread {
-                binding.txtPingStatus.setTextColor(
-                    Color.parseColor(if (ok) "#10B981" else "#F43F5E")
-                )
+                binding.txtPingStatus.setTextColor(Color.parseColor(if (ok) "#10B981" else "#F43F5E"))
                 binding.txtPingStatus.text = statusMsg
             }
         }

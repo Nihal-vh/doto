@@ -1,60 +1,37 @@
 package com.nihalvh.doto
 
 import android.Manifest
-import android.annotation.SuppressLint
-import android.app.Activity
-import android.app.DownloadManager
-import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
-import android.graphics.Color
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
+import android.view.HapticFeedbackConstants
+import android.view.LayoutInflater
 import android.view.View
-import android.webkit.CookieManager
-import android.webkit.JavascriptInterface
-import android.webkit.URLUtil
-import android.webkit.ValueCallback
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.nihalvh.doto.databinding.ActivityMainBinding
+import org.json.JSONArray
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var prefs: PrefsStore
-    private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
-    private var loadedUrl: String = ""
+    private lateinit var api: DotoApiClient
 
-    private val fileChooserLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val callback = fileUploadCallback
-        fileUploadCallback = null
-        if (callback == null) return@registerForActivityResult
-        if (result.resultCode == Activity.RESULT_OK) {
-            val data = result.data
-            val uris = WebChromeClient.FileChooserParams.parseResult(result.resultCode, data)
-            callback.onReceiveValue(uris)
-        } else {
-            callback.onReceiveValue(null)
-        }
-    }
+    private val tabFragments = mutableMapOf<Int, BaseTabFragment>()
+    private var activeTabId: Int = R.id.nav_today
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -64,240 +41,238 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val settingsLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            loadDotoPath("index.php")
-        }
-    }
-
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        prefs = PrefsStore(this)
+        api = DotoApiClient(this)
 
+        if (prefs.bearerToken.isBlank()) {
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+            return
+        }
+
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        prefs = PrefsStore(this)
 
-        val nightMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        applySystemBarsTheme(nightMode)
-
-        // Apply clean system bar + keyboard IME insets for edge-to-edge layout
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootContainer) { view, insets ->
-            val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-            view.updatePadding(
-                left = sysBars.left,
-                top = sysBars.top,
-                right = sysBars.right,
-                bottom = sysBars.bottom
-            )
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
+            view.updatePadding(left = bars.left, top = bars.top, right = bars.right, bottom = bars.bottom)
             insets
         }
 
         NotificationHelper.ensureChannels(this)
         NotificationWorker.schedulePeriodic(this)
+        requestNotificationPermissionIfNeeded()
 
-        setupWebView()
-        setupSwipeRefresh()
-        setupBackNavigation()
+        setupTabs(savedInstanceState)
 
-        binding.btnRetry.setOnClickListener {
-            binding.errorView.visibility = View.GONE
-            if (loadedUrl.isNotBlank()) {
-                binding.webView.loadUrl(loadedUrl)
-            } else {
-                loadDotoPath("index.php")
-            }
-        }
-        binding.btnServerSettings.setOnClickListener {
-            openServerSettings()
+        binding.btnSettings.setOnClickListener {
+            startActivity(Intent(this, ServerSettingsActivity::class.java))
         }
 
-        val targetPath = intent.getStringExtra(EXTRA_TARGET_PATH) ?: "index.php"
-        loadDotoPath(targetPath)
+        binding.btnReminders.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            openRemindersSheet()
+        }
+
+        binding.fabMain.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            tabFragments[activeTabId]?.onFabClick()
+        }
+
+        handleDeepLinkIntent(intent)
+        refreshReminderBadge()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        val targetPath = intent.getStringExtra(EXTRA_TARGET_PATH)
-        if (!targetPath.isNullOrBlank()) {
-            loadDotoPath(targetPath)
+        setIntent(intent)
+        handleDeepLinkIntent(intent)
+    }
+
+    private fun setupTabs(savedInstanceState: Bundle?) {
+        if (savedInstanceState == null) {
+            tabFragments[R.id.nav_today] = TodayFragment()
+            tabFragments[R.id.nav_tasks] = TasksFragment()
+            tabFragments[R.id.nav_habits] = HabitsFragment()
+            tabFragments[R.id.nav_finance] = FinanceFragment()
+            tabFragments[R.id.nav_workspace] = WorkspaceFragment()
+
+            val tx = supportFragmentManager.beginTransaction()
+            tabFragments.forEach { (id, frag) ->
+                tx.add(R.id.fragmentContainer, frag, "tab_$id")
+                if (id != R.id.nav_today) tx.hide(frag)
+            }
+            tx.commitNow()
+        } else {
+            listOf(R.id.nav_today, R.id.nav_tasks, R.id.nav_habits, R.id.nav_finance, R.id.nav_workspace).forEach { id ->
+                (supportFragmentManager.findFragmentByTag("tab_$id") as? BaseTabFragment)?.let {
+                    tabFragments[id] = it
+                }
+            }
+        }
+
+        binding.bottomNav.setOnItemSelectedListener { item ->
+            selectTab(item.itemId)
+            true
+        }
+        binding.bottomNav.selectedItemId = R.id.nav_today
+    }
+
+    fun selectTab(itemId: Int) {
+        if (binding.bottomNav.selectedItemId != itemId) {
+            binding.bottomNav.selectedItemId = itemId
+            return
+        }
+        activeTabId = itemId
+        binding.txtScreenTitle.text = when (itemId) {
+            R.id.nav_today -> "Today"
+            R.id.nav_tasks -> "Tasks"
+            R.id.nav_habits -> "Habits & Sleep"
+            R.id.nav_finance -> "Finance"
+            R.id.nav_workspace -> "Workspace"
+            else -> "DOTO"
+        }
+
+        val tx = supportFragmentManager.beginTransaction()
+        tabFragments.forEach { (id, frag) ->
+            if (id == itemId) tx.show(frag) else tx.hide(frag)
+        }
+        tx.commitAllowingStateLoss()
+
+        binding.fabMain.visibility = if (itemId == R.id.nav_workspace) View.GONE else View.VISIBLE
+    }
+
+    fun setSyncing(syncing: Boolean) {
+        binding.syncProgress.visibility = if (syncing) View.VISIBLE else View.GONE
+    }
+
+    fun handleUnauthorized() {
+        prefs.clearSession()
+        DotoCache.clearAll(this)
+        Toast.makeText(this, "Session expired. Please sign in again.", Toast.LENGTH_SHORT).show()
+        startActivity(Intent(this, LoginActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        })
+        finish()
+    }
+
+    private fun handleDeepLinkIntent(intent: Intent?) {
+        val target = intent?.getStringExtra(EXTRA_TARGET_PATH)?.lowercase() ?: return
+        intent.removeExtra(EXTRA_TARGET_PATH)
+        when {
+            target.contains("todos") -> selectTab(R.id.nav_tasks)
+            target.contains("habits") || target.contains("sleep") -> selectTab(R.id.nav_habits)
+            target.contains("finance") || target.contains("ledger") -> selectTab(R.id.nav_finance)
+            target.contains("projects") -> openModule("projects", "Projects")
+            target.contains("goals") -> openModule("goals", "Goals")
+            target.contains("academics") -> openModule("academics", "IGNOU Academics")
+            target.contains("maintenance") -> openModule("maintenance", "Asset Maintenance")
+            else -> selectTab(R.id.nav_today)
         }
     }
 
-    override fun onPause() {
-        super.onPause()
-        CookieManager.getInstance().flush()
-    }
-
-    private fun setupSwipeRefresh() {
-        binding.swipeRefresh.setColorSchemeColors(Color.parseColor("#18181B"))
-        binding.swipeRefresh.setOnRefreshListener {
-            binding.webView.reload()
-        }
-        binding.swipeRefresh.setOnChildScrollUpCallback { _, _ ->
-            binding.webView.scrollY > 0
-        }
-    }
-
-    @SuppressLint("SetJavaScriptEnabled")
-    private fun setupWebView() {
-        val cm = CookieManager.getInstance()
-        cm.setAcceptCookie(true)
-        cm.setAcceptThirdPartyCookies(binding.webView, true)
-
-        binding.webView.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            databaseEnabled = true
-            allowFileAccess = true
-            useWideViewPort = true
-            loadWithOverviewMode = true
-            cacheMode = WebSettings.LOAD_DEFAULT
-            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-            userAgentString = "$userAgentString DotoAndroid/1.0"
-        }
-
-        binding.webView.addJavascriptInterface(DotoAndroidBridge(), "DotoAndroid")
-
-        binding.webView.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                val url = request?.url ?: return false
-                val scheme = url.scheme?.lowercase() ?: ""
-                if (scheme != "http" && scheme != "https") {
-                    return try {
-                        startActivity(Intent(Intent.ACTION_VIEW, url))
-                        true
-                    } catch (_: Exception) {
-                        false
-                    }
-                }
-                val serverHost = Uri.parse(prefs.serverUrl).host?.lowercase()
-                val reqHost = url.host?.lowercase()
-                if (reqHost != null && serverHost != null && reqHost != serverHost) {
-                    try {
-                        CustomTabsIntent.Builder().build().launchUrl(this@MainActivity, url)
-                    } catch (_: Exception) {
-                        startActivity(Intent(Intent.ACTION_VIEW, url))
-                    }
-                    return true
-                }
-                return false
-            }
-
-            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
-                super.onPageStarted(view, url, favicon)
-                binding.errorView.visibility = View.GONE
-                binding.progressBar.visibility = View.VISIBLE
-            }
-
-            override fun onPageFinished(view: WebView?, url: String?) {
-                super.onPageFinished(view, url)
-                binding.progressBar.visibility = View.GONE
-                binding.swipeRefresh.isRefreshing = false
-                CookieManager.getInstance().flush()
-            }
-
-            override fun onReceivedError(
-                view: WebView?,
-                request: WebResourceRequest?,
-                error: WebResourceError?
-            ) {
-                super.onReceivedError(view, request, error)
-                if (request?.isForMainFrame == true) {
-                    binding.progressBar.visibility = View.GONE
-                    binding.swipeRefresh.isRefreshing = false
-                    binding.errorDetailText.text =
-                        "${prefs.serverUrl}\n(${error?.description ?: "Network unavailable"})"
-                    binding.errorView.visibility = View.VISIBLE
-                }
-            }
-        }
-
-        binding.webView.webChromeClient = object : WebChromeClient() {
-            override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                binding.progressBar.setProgressCompat(newProgress, true)
-                binding.progressBar.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
-            }
-
-            override fun onShowFileChooser(
-                webView: WebView?,
-                filePathCallback: ValueCallback<Array<Uri>>?,
-                fileChooserParams: FileChooserParams?
-            ): Boolean {
-                fileUploadCallback?.onReceiveValue(null)
-                fileUploadCallback = filePathCallback
-                return try {
-                    val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "*/*"
-                    }
-                    fileChooserLauncher.launch(intent)
-                    true
-                } catch (_: Exception) {
-                    fileUploadCallback = null
-                    false
-                }
-            }
-        }
-
-        binding.webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
-            try {
-                val request = DownloadManager.Request(Uri.parse(url))
-                val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
-                val cookies = CookieManager.getInstance().getCookie(url)
-                if (!cookies.isNullOrBlank()) {
-                    request.addRequestHeader("Cookie", cookies)
-                }
-                request.addRequestHeader("User-Agent", userAgent)
-                request.setMimeType(mimeType)
-                request.setTitle(fileName)
-                request.setDescription("Downloading from DOTO")
-                request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
-
-                val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-                dm.enqueue(request)
-                Toast.makeText(this, "Downloading $fileName...", Toast.LENGTH_SHORT).show()
-            } catch (e: Exception) {
-                Toast.makeText(this, "Download failed: ${e.message}", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    private fun setupBackNavigation() {
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (binding.errorView.visibility == View.VISIBLE) {
-                    finish()
-                    return
-                }
-                if (binding.webView.canGoBack()) {
-                    binding.webView.goBack()
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
-                }
-            }
+    private fun openModule(key: String, title: String) {
+        startActivity(Intent(this, ModuleActivity::class.java).apply {
+            putExtra(ModuleActivity.EXTRA_MODULE, key)
+            putExtra(ModuleActivity.EXTRA_TITLE, title)
         })
     }
 
-    private fun loadDotoPath(path: String) {
-        val cleanPath = path.trimStart('/')
-        val fullUrl = if (cleanPath.startsWith("http://") || cleanPath.startsWith("https://")) {
-            cleanPath
-        } else {
-            "${prefs.serverUrl}/$cleanPath"
+    private fun refreshReminderBadge() {
+        DotoApiClient.ioExecutor.execute {
+            val res = api.fetchNotifications()
+            runOnUiThread {
+                if (!res.ok || res.data == null) return@runOnUiThread
+                val count = res.data.optJSONArray("items")?.length() ?: 0
+                if (count > 0) {
+                    binding.txtNotifBadge.visibility = View.VISIBLE
+                    binding.txtNotifBadge.text = if (count > 9) "9+" else "$count"
+                } else {
+                    binding.txtNotifBadge.visibility = View.GONE
+                }
+            }
         }
-        loadedUrl = fullUrl
-        binding.errorView.visibility = View.GONE
-        binding.webView.loadUrl(fullUrl)
     }
 
-    private fun openServerSettings() {
-        settingsLauncher.launch(Intent(this, ServerSettingsActivity::class.java))
+    private fun openRemindersSheet() {
+        val dialog = BottomSheetDialog(this)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val p = (18 * resources.displayMetrics.density).toInt()
+            setPadding(p, p, p, p)
+        }
+        val heading = TextView(this).apply {
+            text = "Active Reminders"
+            textSize = 17f
+            setTextColor(getColor(R.color.doto_text))
+        }
+        val rv = RecyclerView(this).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (380 * resources.displayMetrics.density).toInt()
+            )
+        }
+        val rAdapter = DotoListAdapter()
+        rv.adapter = rAdapter
+        rAdapter.submitList(listOf(ListItem.Row(id = "loading", title = "Checking server...")))
+
+        root.addView(heading)
+        root.addView(rv)
+        dialog.setContentView(root)
+        dialog.show()
+
+        fun reloadSheet() {
+            DotoApiClient.ioExecutor.execute {
+                val res = api.fetchNotifications()
+                runOnUiThread {
+                    val items = res.data?.optJSONArray("items") ?: JSONArray()
+                    if (items.length() == 0) {
+                        binding.txtNotifBadge.visibility = View.GONE
+                        rAdapter.submitList(listOf(ListItem.Row(id = "none", title = "All caught up!", subtitle = "No active reminders right now.")))
+                        return@runOnUiThread
+                    }
+                    binding.txtNotifBadge.visibility = View.VISIBLE
+                    binding.txtNotifBadge.text = if (items.length() > 9) "9+" else "${items.length()}"
+
+                    val list = mutableListOf<ListItem>()
+                    for (i in 0 until items.length()) {
+                        val itObj = items.getJSONObject(i)
+                        val nid = itObj.optString("id")
+                        val todoId = itObj.optString("todo_id", "")
+                        val actionUrl = itObj.optString("action_url", "")
+                        list.add(
+                            ListItem.Row(
+                                id = nid,
+                                title = itObj.optString("title", "Reminder"),
+                                subtitle = itObj.optString("subtitle", ""),
+                                actionPill = if (todoId.isNotBlank()) "Done" else "Dismiss",
+                                onActionPill = {
+                                    DotoApiClient.ioExecutor.execute {
+                                        if (todoId.isNotBlank()) api.completeTodo(todoId)
+                                        else api.dismissNotification(nid)
+                                        runOnUiThread {
+                                            reloadSheet()
+                                            tabFragments[activeTabId]?.refreshFromServer()
+                                        }
+                                    }
+                                },
+                                onClick = {
+                                    dialog.dismiss()
+                                    val linkIntent = Intent().putExtra(EXTRA_TARGET_PATH, actionUrl)
+                                    handleDeepLinkIntent(linkIntent)
+                                }
+                            )
+                        )
+                    }
+                    rAdapter.submitList(list)
+                }
+            }
+        }
+        reloadSheet()
     }
 
     private fun requestNotificationPermissionIfNeeded() {
@@ -309,62 +284,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun applySystemBarsTheme(isDark: Boolean) {
-        val bgColor = if (isDark) Color.parseColor("#111113") else Color.parseColor("#F4F4F5")
-        @Suppress("DEPRECATION")
-        window.statusBarColor = bgColor
-        @Suppress("DEPRECATION")
-        window.navigationBarColor = bgColor
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        controller.isAppearanceLightStatusBars = !isDark
-        controller.isAppearanceLightNavigationBars = !isDark
-        binding.rootContainer.setBackgroundColor(bgColor)
-    }
-
-    inner class DotoAndroidBridge {
-
-        @JavascriptInterface
-        fun setTheme(isDark: Boolean) {
-            runOnUiThread {
-                applySystemBarsTheme(isDark)
-            }
-        }
-
-        @JavascriptInterface
-        fun syncSessionToken(token: String) {
-            if (token.isNotBlank()) {
-                prefs.bearerToken = token
-                NotificationWorker.schedulePeriodic(this@MainActivity)
-                runOnUiThread {
-                    requestNotificationPermissionIfNeeded()
-                }
-            }
-        }
-
-        @JavascriptInterface
-        fun clearSessionToken() {
-            prefs.bearerToken = ""
-        }
-
-        @JavascriptInterface
-        fun openSettings() {
-            runOnUiThread {
-                openServerSettings()
-            }
-        }
-
-        @JavascriptInterface
-        fun showToast(message: String) {
-            runOnUiThread {
-                Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        @JavascriptInterface
-        fun getAppVersion(): String = BuildConfig.VERSION_NAME
-    }
-
     companion object {
-        const val EXTRA_TARGET_PATH = "extra_target_path"
+        const val EXTRA_TARGET_PATH = "extra_open_url"
     }
 }
