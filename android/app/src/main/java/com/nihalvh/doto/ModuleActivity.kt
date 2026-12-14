@@ -55,6 +55,7 @@ class ModuleActivity : AppCompatActivity() {
 
         adapter = DotoListAdapter()
         binding.moduleRecycler.layoutManager = LinearLayoutManager(this)
+        (binding.moduleRecycler.itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
         binding.moduleRecycler.adapter = adapter
 
         binding.moduleSwipe.setOnRefreshListener { loadFromServer() }

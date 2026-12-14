@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
-import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -16,13 +15,11 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
-import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.nihalvh.doto.databinding.ActivityMainBinding
 import org.json.JSONArray
-import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
 
@@ -77,7 +74,7 @@ class MainActivity : AppCompatActivity() {
             openRemindersSheet()
         }
 
-        binding.fabMain.setOnClickListener {
+        binding.btnQuickAdd.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             tabFragments[activeTabId]?.onFabClick()
         }
@@ -115,17 +112,23 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.bottomNav.setOnItemSelectedListener { item ->
-            selectTab(item.itemId)
+            switchToTab(item.itemId)
             true
         }
         binding.bottomNav.selectedItemId = R.id.nav_today
+        switchToTab(R.id.nav_today)
     }
 
+    /** Programmatic tab switch (updates BottomNavigationView which notifies listener once). */
     fun selectTab(itemId: Int) {
         if (binding.bottomNav.selectedItemId != itemId) {
             binding.bottomNav.selectedItemId = itemId
-            return
+        } else {
+            switchToTab(itemId)
         }
+    }
+
+    private fun switchToTab(itemId: Int) {
         activeTabId = itemId
         binding.txtScreenTitle.text = when (itemId) {
             R.id.nav_today -> "Today"
@@ -142,7 +145,8 @@ class MainActivity : AppCompatActivity() {
         }
         tx.commitAllowingStateLoss()
 
-        binding.fabMain.visibility = if (itemId == R.id.nav_workspace) View.GONE else View.VISIBLE
+        binding.btnQuickAdd.visibility = if (itemId == R.id.nav_workspace) View.GONE else View.VISIBLE
+        tabFragments[itemId]?.onTabActivated()
     }
 
     fun setSyncing(syncing: Boolean) {
@@ -256,7 +260,7 @@ class MainActivity : AppCompatActivity() {
                                         else api.dismissNotification(nid)
                                         runOnUiThread {
                                             reloadSheet()
-                                            tabFragments[activeTabId]?.refreshFromServer()
+                                            tabFragments[activeTabId]?.refreshFromServer(userTriggered = true)
                                         }
                                     }
                                 },

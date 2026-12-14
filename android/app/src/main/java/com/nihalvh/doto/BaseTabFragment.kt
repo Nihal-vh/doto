@@ -4,14 +4,15 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.HorizontalScrollView
+import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.SimpleItemAnimator
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import android.widget.HorizontalScrollView
-import android.widget.TextView
 import org.json.JSONObject
 
 abstract class BaseTabFragment : Fragment() {
@@ -24,6 +25,8 @@ abstract class BaseTabFragment : Fragment() {
     protected lateinit var adapter: DotoListAdapter
 
     protected val api: DotoApiClient by lazy { DotoApiClient(requireContext()) }
+    private var hasSyncedOnce = false
+    private var isFetching = false
 
     abstract val cacheKey: String
 
@@ -45,6 +48,7 @@ abstract class BaseTabFragment : Fragment() {
 
         adapter = DotoListAdapter()
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
+        (recyclerView.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
         recyclerView.adapter = adapter
 
         swipeRefresh.setOnRefreshListener {
@@ -53,14 +57,27 @@ abstract class BaseTabFragment : Fragment() {
 
         setupChips()
 
-        // 1. Instant 0ms render from local cache
-        val cached = DotoCache.get(requireContext(), cacheKey)
-        if (cached != null) {
-            renderData(cached)
+        // Hydrate cache on background thread so onCreate stays zero-lag, then sync only if visible
+        val ctx = requireContext().applicationContext
+        val key = cacheKey
+        DotoApiClient.ioExecutor.execute {
+            val cached = DotoCache.get(ctx, key)
+            activity?.runOnUiThread {
+                if (!isAdded) return@runOnUiThread
+                if (cached != null) renderData(cached)
+                if (!isHidden) {
+                    onTabActivated()
+                }
+            }
         }
+    }
 
-        // 2. Silent background sync
-        refreshFromServer(userTriggered = false)
+    fun onTabActivated() {
+        if (!isAdded) return
+        if (!hasSyncedOnce) {
+            hasSyncedOnce = true
+            refreshFromServer(userTriggered = false)
+        }
     }
 
     open fun setupChips() {}
@@ -85,11 +102,19 @@ abstract class BaseTabFragment : Fragment() {
     open fun onFabClick() {}
 
     open fun refreshFromServer(userTriggered: Boolean = false) {
-        val ctx = context ?: return
+        val ctx = context?.applicationContext ?: return
+        if (isFetching && !userTriggered) return
+        isFetching = true
+        val targetCacheKey = cacheKey
         (activity as? MainActivity)?.setSyncing(true)
+
         DotoApiClient.ioExecutor.execute {
             val res = fetchData()
+            if (res.ok && res.data != null) {
+                DotoCache.put(ctx, targetCacheKey, res.data)
+            }
             activity?.runOnUiThread {
+                isFetching = false
                 if (!isAdded) return@runOnUiThread
                 swipeRefresh.isRefreshing = false
                 (activity as? MainActivity)?.setSyncing(false)
@@ -98,7 +123,6 @@ abstract class BaseTabFragment : Fragment() {
                     return@runOnUiThread
                 }
                 if (res.ok && res.data != null) {
-                    DotoCache.put(ctx, cacheKey, res.data)
                     renderData(res.data)
                 }
             }
@@ -110,7 +134,7 @@ abstract class BaseTabFragment : Fragment() {
         args: JSONObject,
         onDone: ((ApiResult) -> Unit)? = null
     ) {
-        val ctx = context ?: return
+        val ctx = context?.applicationContext ?: return
         (activity as? MainActivity)?.setSyncing(true)
         DotoApiClient.ioExecutor.execute {
             val res = DotoApiClient(ctx).callTool(toolName, args)

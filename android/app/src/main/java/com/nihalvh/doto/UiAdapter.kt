@@ -12,15 +12,21 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 
 sealed class ListItem {
+    abstract val stableId: String
+
     data class Section(
         val title: String,
         val rightText: String = ""
-    ) : ListItem()
+    ) : ListItem() {
+        override val stableId: String get() = "sec_$title"
+    }
 
     data class Summary(
         val stat1Label: String,
@@ -36,13 +42,17 @@ sealed class ListItem {
         val btn1Click: (() -> Unit)? = null,
         val btn2Label: String = "",
         val btn2Click: (() -> Unit)? = null
-    ) : ListItem()
+    ) : ListItem() {
+        override val stableId: String get() = "summary_${stat1Label}_${stat2Label}"
+    }
 
     data class SearchBar(
         val query: String,
         val hint: String,
         val onSubmit: (String) -> Unit
-    ) : ListItem()
+    ) : ListItem() {
+        override val stableId: String get() = "search_bar"
+    }
 
     data class Row(
         val id: String,
@@ -60,21 +70,49 @@ sealed class ListItem {
         val onClick: (() -> Unit)? = null,
         val onActionPill: (() -> Unit)? = null,
         val onSecondPill: (() -> Unit)? = null
-    ) : ListItem()
+    ) : ListItem() {
+        override val stableId: String get() = id
+    }
 }
 
-class DotoListAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+private val LIST_ITEM_DIFF = object : DiffUtil.ItemCallback<ListItem>() {
+    override fun areItemsTheSame(oldItem: ListItem, newItem: ListItem): Boolean =
+        oldItem::class == newItem::class && oldItem.stableId == newItem.stableId
 
-    private var items: List<ListItem> = emptyList()
-
-    fun submitList(newItems: List<ListItem>) {
-        items = newItems
-        notifyDataSetChanged()
+    override fun areContentsTheSame(oldItem: ListItem, newItem: ListItem): Boolean = when {
+        oldItem is ListItem.Section && newItem is ListItem.Section -> oldItem == newItem
+        oldItem is ListItem.Summary && newItem is ListItem.Summary ->
+            oldItem.stat1Label == newItem.stat1Label &&
+                oldItem.stat1Value == newItem.stat1Value &&
+                oldItem.stat1Color == newItem.stat1Color &&
+                oldItem.stat2Label == newItem.stat2Label &&
+                oldItem.stat2Value == newItem.stat2Value &&
+                oldItem.stat2Color == newItem.stat2Color &&
+                oldItem.stat3Label == newItem.stat3Label &&
+                oldItem.stat3Value == newItem.stat3Value &&
+                oldItem.stat3Color == newItem.stat3Color &&
+                oldItem.btn1Label == newItem.btn1Label &&
+                oldItem.btn2Label == newItem.btn2Label
+        oldItem is ListItem.SearchBar && newItem is ListItem.SearchBar ->
+            oldItem.query == newItem.query && oldItem.hint == newItem.hint
+        oldItem is ListItem.Row && newItem is ListItem.Row ->
+            oldItem.title == newItem.title &&
+                oldItem.subtitle == newItem.subtitle &&
+                oldItem.showCheck == newItem.showCheck &&
+                oldItem.isChecked == newItem.isChecked &&
+                oldItem.strikeWhenChecked == newItem.strikeWhenChecked &&
+                oldItem.rightValue == newItem.rightValue &&
+                oldItem.rightValueColor == newItem.rightValueColor &&
+                oldItem.actionPill == newItem.actionPill &&
+                oldItem.actionPillHighlighted == newItem.actionPillHighlighted &&
+                oldItem.secondPill == newItem.secondPill
+        else -> false
     }
+}
 
-    override fun getItemCount(): Int = items.size
+class DotoListAdapter : ListAdapter<ListItem, RecyclerView.ViewHolder>(LIST_ITEM_DIFF) {
 
-    override fun getItemViewType(position: Int): Int = when (items[position]) {
+    override fun getItemViewType(position: Int): Int = when (getItem(position)) {
         is ListItem.Section -> TYPE_SECTION
         is ListItem.Summary -> TYPE_SUMMARY
         is ListItem.SearchBar -> TYPE_SEARCH
@@ -92,7 +130,7 @@ class DotoListAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-        when (val item = items[position]) {
+        when (val item = getItem(position)) {
             is ListItem.Section -> (holder as SectionVH).bind(item)
             is ListItem.Summary -> (holder as SummaryVH).bind(item)
             is ListItem.SearchBar -> (holder as SearchVH).bind(item)
@@ -164,7 +202,7 @@ class DotoListAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
         fun bind(item: ListItem.SearchBar) {
             edit.hint = item.hint
-            if (edit.text.toString() != item.query) {
+            if (!edit.hasFocus() && edit.text.toString() != item.query) {
                 edit.setText(item.query)
             }
             edit.setOnEditorActionListener { _, actionId, _ ->
@@ -252,6 +290,7 @@ class DotoListAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
                 }
             } else {
                 pill1.visibility = View.GONE
+                pill1.setOnClickListener(null)
             }
 
             if (item.secondPill.isNotBlank()) {
@@ -263,13 +302,19 @@ class DotoListAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
                 }
             } else {
                 pill2.visibility = View.GONE
+                pill2.setOnClickListener(null)
             }
 
-            card.setOnClickListener {
-                if (item.onClick != null) {
+            val clickable = item.onClick != null
+            card.isClickable = clickable
+            card.isFocusable = clickable
+            if (clickable) {
+                card.setOnClickListener {
                     it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    item.onClick.invoke()
+                    item.onClick?.invoke()
                 }
+            } else {
+                card.setOnClickListener(null)
             }
         }
     }

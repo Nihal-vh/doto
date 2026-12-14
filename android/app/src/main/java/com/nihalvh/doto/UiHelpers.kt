@@ -151,7 +151,9 @@ object DotoSheets {
 }
 
 object DotoFormatters {
-    private val inrFormat = NumberFormat.getNumberInstance(Locale("en", "IN")).apply {
+    private val inrFormat = NumberFormat.getNumberInstance(
+        Locale.Builder().setLanguage("en").setRegion("IN").build()
+    ).apply {
         maximumFractionDigits = 0
     }
 
