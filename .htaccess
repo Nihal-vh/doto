@@ -5,6 +5,7 @@ ServerSignature Off
 DirectoryIndex index.php index.html
 
 AddType application/manifest+json .webmanifest
+AddType application/vnd.android.package-archive .apk
 
 <IfModule mod_rewrite.c>
     RewriteEngine On

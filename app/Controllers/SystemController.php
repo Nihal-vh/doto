@@ -112,4 +112,22 @@ class SystemController extends Controller
         $summary = \dispatchAllDayNotificationsForUser($this->db, $matchedUser, !empty($_GET['force']));
         $this->json(['success' => true, 'user_id' => $matchedUser['id'], 'timestamp' => date('c'), 'result' => $summary]);
     }
+
+    public function downloadApk(): void
+    {
+        $apkPath = APP_ROOT . '/assets/downloads/doto-v1.0.0.apk';
+        if (!is_file($apkPath)) {
+            http_response_code(404);
+            exit('Android APK package not found.');
+        }
+        $size = filesize($apkPath);
+        header('Content-Type: application/vnd.android.package-archive');
+        header('Content-Disposition: attachment; filename="doto-v1.0.0.apk"');
+        header('Cache-Control: no-cache, must-revalidate');
+        if ($size !== false) {
+            header('Content-Length: ' . $size);
+        }
+        readfile($apkPath);
+        exit;
+    }
 }

@@ -140,6 +140,11 @@ class Router
             case 'install':
                 (new SystemController())->install();
                 return;
+            case 'download-apk':
+            case 'doto':
+            case 'doto.apk':
+                (new SystemController())->downloadApk();
+                return;
             default:
                 http_response_code(404);
                 echo '404 Not Found';

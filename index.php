@@ -14,7 +14,7 @@ $rawPath = !empty($_GET['__route'])
     : trim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '', '/');
 $normRoute = str_ends_with($rawPath, '.php') ? substr($rawPath, 0, -4) : $rawPath;
 
-if (in_array($normRoute, ['api', 'mcp', 'notify-cron', 'oauth/token', 'oauth/register'], true)
+if (in_array($normRoute, ['api', 'mcp', 'notify-cron', 'download-apk', 'doto.apk', 'oauth/token', 'oauth/register'], true)
     || str_starts_with($normRoute, '.well-known/oauth-')
     || str_starts_with($normRoute, '.well-known/openid-')) {
     define('DOTO_STATELESS_API', true);

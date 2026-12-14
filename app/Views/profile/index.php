@@ -627,6 +627,36 @@
                     </form>
                 </div>
             </div>
+
+            <!-- Android App (.apk) Direct Download -->
+            <div class="rounded-2xl bg-white dark:bg-[#18181b] shadow-card p-5 sm:p-6 space-y-3">
+                <div class="flex items-start justify-between gap-2 border-b border-zinc-100 dark:border-zinc-800/60 pb-3">
+                    <div>
+                        <h2 class="text-sm font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="smartphone" class="w-4 h-4 text-zinc-400"></i>
+                            <span>Android Mobile App (.apk)</span>
+                        </h2>
+                        <p class="text-[11px] text-zinc-400 mt-0.5">
+                            Direct release-signed APK for you &amp; your friends — zero Play Store required, native background reminders included.
+                        </p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">v1.0.0 · 1.8 MB</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="download-apk" download="doto-v1.0.0.apk" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-800 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:bg-zinc-700 dark:hover:bg-zinc-200 transition shadow-xs">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Download Android APK</span>
+                    </a>
+                    <button type="button" onclick="navigator.clipboard.writeText(window.location.origin + '/download-apk'); if(window.showToast) window.showToast('APK link copied!', 'success');" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-zinc-100 dark:bg-[#202023] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-800 transition cursor-pointer">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Copy Share Link</span>
+                    </button>
+                </div>
+                <div class="text-[10px] font-mono text-zinc-400 break-all">
+                    Direct URL: <?= e($baseAppUrl) ?>/download-apk
+                </div>
+            </div>
         </div>
     </div>
 </div>

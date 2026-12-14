@@ -187,6 +187,14 @@ $isMoreActive = in_array($activeNav ?? '', ['habits', 'goals', 'ideas', 'learnin
                 <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
             </button>
 
+            <a href="download-apk" download="doto-v1.0.0.apk" id="android-apk-download-btn" class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#202023] text-zinc-800 dark:text-zinc-200 text-xs font-semibold active:scale-[0.99] transition">
+                <span class="flex items-center gap-2">
+                    <i data-lucide="smartphone" class="w-4 h-4"></i>
+                    <span>Download Android App (.apk)</span>
+                </span>
+                <i data-lucide="download" class="w-4 h-4 text-zinc-400"></i>
+            </a>
+
             <button type="button" onclick="closeMobileMoreSheet(); installDotoApp();" class="pwa-install-btn hidden w-full flex items-center justify-between p-3.5 rounded-2xl bg-zinc-700 dark:bg-zinc-200 text-white dark:text-zinc-900 text-xs font-semibold cursor-pointer active:scale-[0.99] transition">
                 <span class="flex items-center gap-2">
                     <i data-lucide="smartphone" class="w-4 h-4"></i>
@@ -321,6 +329,8 @@ $isMoreActive = in_array($activeNav ?? '', ['habits', 'goals', 'ideas', 'learnin
             syncAndroidTheme(document.documentElement.classList.contains('dark'));
             const androidBtn = document.getElementById('android-server-settings-btn');
             if (androidBtn) androidBtn.classList.remove('hidden');
+            const apkDlBtn = document.getElementById('android-apk-download-btn');
+            if (apkDlBtn) apkDlBtn.classList.add('hidden');
             document.querySelectorAll('.pwa-install-btn').forEach((el) => el.classList.add('hidden'));
             if (typeof window.DotoAndroid.syncSessionToken === 'function') {
                 fetch('api.php?action=session_token', { credentials: 'same-origin' })

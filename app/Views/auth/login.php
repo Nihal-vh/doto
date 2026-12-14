@@ -69,6 +69,11 @@
                 <a href="register.php" class="font-medium text-zinc-800 dark:text-white underline underline-offset-4 hover:opacity-80 ml-0.5">
                     Sign up
                 </a>
+                <div id="android-login-download-wrap" class="mt-2.5">
+                    <a href="download-apk" download="doto-v1.0.0.apk" class="text-[11px] font-mono text-zinc-400 hover:text-zinc-800 dark:hover:text-white underline underline-offset-4">
+                        Download Android App (.apk)
+                    </a>
+                </div>
                 <div id="android-login-server-wrap" class="hidden mt-2.5">
                     <button type="button" onclick="if (window.DotoAndroid) window.DotoAndroid.openSettings();" class="text-[11px] font-mono text-zinc-400 hover:text-zinc-800 dark:hover:text-white underline underline-offset-4 cursor-pointer">
                         Server URL &amp; App Settings
@@ -104,6 +109,8 @@
             }
             const wrap = document.getElementById('android-login-server-wrap');
             if (wrap) wrap.classList.remove('hidden');
+            const dlWrap = document.getElementById('android-login-download-wrap');
+            if (dlWrap) dlWrap.classList.add('hidden');
         }
     });
 </script>
