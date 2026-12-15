@@ -7,24 +7,25 @@
     android:background="@color/doto_bg"
     android:orientation="vertical">
 
-    <!-- Compact 54dp Top Header inspired by Reference 1 & 2 -->
+    <!-- Care Editorial Top Bar: 38dp Circle Buttons + Center Screen Pill -->
     <LinearLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
-        android:layout_height="54dp"
+        android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="14dp">
+        android:paddingHorizontal="20dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp">
 
         <FrameLayout
             android:id="@+id/btnHub"
             android:layout_width="38dp"
             android:layout_height="38dp"
-            android:background="@drawable/bg_card"
+            android:background="@drawable/bg_circle_card"
             android:clickable="true"
             android:contentDescription="Workspace Hub"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackgroundBorderless">
+            android:focusable="true">
 
             <ImageView
                 android:layout_width="18dp"
@@ -34,53 +35,93 @@
                 app:tint="@color/doto_text" />
         </FrameLayout>
 
-        <TextView
-            android:id="@+id/txtScreenTitle"
+        <Space
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:fontFamily="sans-serif-medium"
-            android:maxLines="1"
-            android:text="Today"
-            android:textColor="@color/doto_text"
-            android:textSize="18sp" />
+            android:layout_height="1dp"
+            android:layout_weight="1" />
 
-        <ProgressBar
-            android:id="@+id/syncProgress"
-            style="?android:attr/progressBarStyleSmall"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:layout_marginEnd="6dp"
-            android:indeterminateTint="@color/doto_accent"
-            android:visibility="gone" />
+        <!-- Care modelPill style Screen Title Pill -->
+        <LinearLayout
+            android:id="@+id/pillHeader"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp">
+
+            <View
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:background="@drawable/bg_circle_accent" />
+
+            <TextView
+                android:id="@+id/txtScreenTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="7dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="Today"
+                android:textColor="@color/doto_text"
+                android:textSize="14sp" />
+
+            <ProgressBar
+                android:id="@+id/syncProgress"
+                style="?android:attr/progressBarStyleSmall"
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:layout_marginStart="6dp"
+                android:indeterminateTint="@color/doto_accent"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <FrameLayout
+            android:id="@+id/btnQuickAdd"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_circle_card"
+            android:clickable="true"
+            android:contentDescription="Quick Add"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_add"
+                app:tint="@color/doto_text" />
+        </FrameLayout>
 
         <FrameLayout
             android:id="@+id/btnReminders"
             android:layout_width="38dp"
             android:layout_height="38dp"
             android:layout_marginEnd="8dp"
-            android:background="@drawable/bg_card"
+            android:background="@drawable/bg_circle_card"
             android:clickable="true"
             android:contentDescription="Reminders"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackgroundBorderless">
+            android:focusable="true">
 
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="17dp"
+                android:layout_height="17dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_bell"
                 app:tint="@color/doto_text" />
 
             <TextView
                 android:id="@+id/txtNotifBadge"
-                android:layout_width="15dp"
-                android:layout_height="15dp"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
                 android:layout_gravity="top|end"
-                android:layout_marginTop="2dp"
-                android:layout_marginEnd="2dp"
+                android:layout_marginTop="1dp"
+                android:layout_marginEnd="1dp"
                 android:background="@drawable/bg_circle_accent"
                 android:gravity="center"
                 android:text="0"
@@ -94,15 +135,15 @@
             android:id="@+id/btnAvatarProfile"
             android:layout_width="38dp"
             android:layout_height="38dp"
-            android:background="@drawable/bg_circle_accent"
+            android:background="@drawable/bg_circle_card"
             android:clickable="true"
             android:contentDescription="Profile and Settings"
             android:focusable="true"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
             android:text="N"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp" />
+            android:textColor="@color/doto_text"
+            android:textSize="14sp" />
     </LinearLayout>
 
     <FrameLayout
@@ -111,34 +152,36 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <!-- Custom Docked Bottom Bar with Centered Glowing Accent '+' Button -->
+    <!-- Care FloatingDock: #202022 dark capsule, #FFFFFF active pill with #E86A3B coral icon -->
     <LinearLayout
         android:id="@+id/bottomDock"
         android:layout_width="match_parent"
-        android:layout_height="68dp"
-        android:layout_marginHorizontal="12dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="8dp"
+        android:layout_height="56dp"
+        android:layout_marginHorizontal="22dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="12dp"
         android:background="@drawable/bg_dock_bar"
+        android:elevation="8dp"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingHorizontal="6dp">
+        android:padding="6dp">
 
         <LinearLayout
             android:id="@+id/tabToday"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:background="@drawable/bg_dock_active_pill"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp">
 
             <ImageView
                 android:id="@+id/iconToday"
-                android:layout_width="21dp"
-                android:layout_height="21dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:src="@drawable/ic_today"
                 app:tint="@color/doto_accent" />
 
@@ -146,114 +189,101 @@
                 android:id="@+id/labelToday"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginStart="6dp"
                 android:fontFamily="sans-serif-medium"
                 android:text="Today"
-                android:textColor="@color/doto_accent"
-                android:textSize="10sp" />
+                android:textColor="@color/doto_text"
+                android:textSize="13sp" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/tabTasks"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp">
 
             <ImageView
                 android:id="@+id/iconTasks"
-                android:layout_width="21dp"
-                android:layout_height="21dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:src="@drawable/ic_calendar"
-                app:tint="@color/doto_muted" />
+                app:tint="#A1A1AA" />
 
             <TextView
                 android:id="@+id/labelTasks"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginStart="6dp"
+                android:fontFamily="sans-serif-medium"
                 android:text="Tasks"
-                android:textColor="@color/doto_muted"
-                android:textSize="10sp" />
+                android:textColor="@color/doto_text"
+                android:textSize="13sp"
+                android:visibility="gone" />
         </LinearLayout>
-
-        <FrameLayout
-            android:id="@+id/btnCenterAdd"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginHorizontal="6dp"
-            android:background="@drawable/bg_circle_accent"
-            android:clickable="true"
-            android:contentDescription="Quick Add"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackgroundBorderless">
-
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_add"
-                app:tint="#FFFFFF" />
-        </FrameLayout>
 
         <LinearLayout
             android:id="@+id/tabHabits"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp">
 
             <ImageView
                 android:id="@+id/iconHabits"
-                android:layout_width="21dp"
-                android:layout_height="21dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:src="@drawable/ic_chart"
-                app:tint="@color/doto_muted" />
+                app:tint="#A1A1AA" />
 
             <TextView
                 android:id="@+id/labelHabits"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginStart="6dp"
+                android:fontFamily="sans-serif-medium"
                 android:text="Habits"
-                android:textColor="@color/doto_muted"
-                android:textSize="10sp" />
+                android:textColor="@color/doto_text"
+                android:textSize="13sp"
+                android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/tabFinance"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp">
 
             <ImageView
                 android:id="@+id/iconFinance"
-                android:layout_width="21dp"
-                android:layout_height="21dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:src="@drawable/ic_finance"
-                app:tint="@color/doto_muted" />
+                app:tint="#A1A1AA" />
 
             <TextView
                 android:id="@+id/labelFinance"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginStart="6dp"
+                android:fontFamily="sans-serif-medium"
                 android:text="Finance"
-                android:textColor="@color/doto_muted"
-                android:textSize="10sp" />
+                android:textColor="@color/doto_text"
+                android:textSize="13sp"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

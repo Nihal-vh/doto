@@ -9,113 +9,119 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingBottom="18dp">
+        android:paddingBottom="24dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="14dp"
-            android:paddingTop="6dp">
+            android:paddingHorizontal="20dp"
+            android:paddingTop="12dp">
 
-            <!-- Greeting + Segmented Progress Hero Card (inspired by Image 1) -->
+            <!-- Open, Airy Editorial Greeting Directly on Canvas -->
+            <TextView
+                android:id="@+id/txtGreeting"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="-0.02"
+                android:text="Hello, Nihal"
+                android:textColor="@color/doto_text"
+                android:textSize="26sp" />
+
+            <TextView
+                android:id="@+id/txtGreetingSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:lineSpacingExtra="3dp"
+                android:text="Syncing your workspace..."
+                android:textColor="@color/doto_muted"
+                android:textSize="14.5sp" />
+
+            <!-- Care Coral Coach Hero Card -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_card"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_hero_gradient"
                 android:orientation="vertical"
-                android:padding="18dp">
-
-                <TextView
-                    android:id="@+id/txtGreeting"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="Hello, Nihal"
-                    android:textColor="@color/doto_text"
-                    android:textSize="22sp" />
-
-                <TextView
-                    android:id="@+id/txtGreetingSub"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="Syncing your workspace..."
-                    android:textColor="@color/doto_muted"
-                    android:textSize="13sp" />
+                android:padding="20dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Progress"
-                        android:textColor="@color/doto_muted"
-                        android:textSize="11sp" />
+                        android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Daily Progress"
+                        android:textColor="#E6FFFFFF"
+                        android:textSize="13.5sp" />
 
                     <TextView
                         android:id="@+id/txtProgressPct"
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:gravity="end"
                         android:fontFamily="sans-serif-medium"
                         android:text="0%"
-                        android:textColor="@color/doto_text"
-                        android:textSize="14sp" />
+                        android:textColor="#FFFFFF"
+                        android:textSize="17sp" />
                 </LinearLayout>
 
                 <com.nihalvh.doto.SegmentedProgressView
                     android:id="@+id/segProgress"
                     android:layout_width="match_parent"
-                    android:layout_height="7dp"
-                    android:layout_marginTop="8dp" />
+                    android:layout_height="8dp"
+                    android:layout_marginTop="10dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnTodaySleep"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#FFFFFF"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Sleep Now"
+                        android:textAllCaps="false"
+                        android:textColor="#18181B"
+                        android:textSize="13.5sp"
+                        app:cornerRadius="20dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnTodayWake"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#141413"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="+ Quick Task"
+                        android:textAllCaps="false"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13.5sp"
+                        app:cornerRadius="20dp" />
+                </LinearLayout>
             </LinearLayout>
 
-            <!-- Compact Sleep & Quick Check-in Row -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTodaySleep"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:text="Sleep Now"
-                    android:textAllCaps="false"
-                    android:textColor="@color/doto_text"
-                    android:textSize="12sp"
-                    app:cornerRadius="14dp"
-                    app:strokeColor="@color/doto_border" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTodayWake"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="@color/doto_accent"
-                    android:text="+ Quick Task"
-                    android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:textSize="12sp"
-                    app:cornerRadius="14dp" />
-            </LinearLayout>
-
-            <!-- In Progress Projects Horizontal Carousel -->
+            <!-- In Progress Projects Carousel -->
             <LinearLayout
                 android:id="@+id/secProjectsHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="26dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -124,9 +130,9 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:fontFamily="sans-serif-medium"
-                    android:text="In Progress"
+                    android:text="Active Projects"
                     android:textColor="@color/doto_text"
-                    android:textSize="16sp" />
+                    android:textSize="17sp" />
 
                 <TextView
                     android:id="@+id/btnViewAllProjects"
@@ -135,14 +141,14 @@
                     android:padding="4dp"
                     android:text="See all"
                     android:textColor="@color/doto_accent"
-                    android:textSize="12sp" />
+                    android:textSize="13.5sp" />
             </LinearLayout>
 
             <HorizontalScrollView
                 android:id="@+id/projectsCarouselScroll"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="12dp"
                 android:scrollbars="none">
 
                 <LinearLayout
@@ -152,11 +158,11 @@
                     android:orientation="horizontal" />
             </HorizontalScrollView>
 
-            <!-- Overdue & Today's Tasks -->
+            <!-- Focus Tasks -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="26dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -167,29 +173,28 @@
                     android:fontFamily="sans-serif-medium"
                     android:text="Focus Tasks"
                     android:textColor="@color/doto_text"
-                    android:textSize="16sp" />
+                    android:textSize="17sp" />
 
                 <TextView
                     android:id="@+id/txtTasksCounter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
                     android:textColor="@color/doto_muted"
-                    android:textSize="11sp" />
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/todayTasksList"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:orientation="vertical" />
 
             <!-- Daily Habits -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="24dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -200,23 +205,23 @@
                     android:fontFamily="sans-serif-medium"
                     android:text="Daily Habits"
                     android:textColor="@color/doto_text"
-                    android:textSize="16sp" />
+                    android:textSize="17sp" />
 
                 <TextView
                     android:id="@+id/btnViewHabits"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:padding="4dp"
-                    android:text="Stats →"
+                    android:text="View stats"
                     android:textColor="@color/doto_accent"
-                    android:textSize="12sp" />
+                    android:textSize="13.5sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/todayHabitsList"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:orientation="vertical" />
 
         </LinearLayout>

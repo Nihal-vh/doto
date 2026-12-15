@@ -362,23 +362,23 @@ class FinanceFragment : Fragment(), DotoTab {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 setBackgroundResource(R.drawable.bg_card)
-                setPadding((14 * dp).toInt(), (12 * dp).toInt(), (14 * dp).toInt(), (12 * dp).toInt())
+                setPadding((18 * dp).toInt(), (16 * dp).toInt(), (18 * dp).toInt(), (16 * dp).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (8 * dp).toInt() }
+                ).apply { bottomMargin = (12 * dp).toInt() }
                 setOnClickListener { openEntryEditSheet(e) }
             }
 
             val badge = TextView(requireContext()).apply {
                 text = cat.firstOrNull()?.uppercaseChar()?.toString() ?: "₹"
-                textSize = 14f
+                textSize = 15f
                 paint.isFakeBoldText = true
                 gravity = android.view.Gravity.CENTER
                 setTextColor(colColor)
                 setBackgroundResource(R.drawable.bg_pill_subtle)
-                layoutParams = LinearLayout.LayoutParams((36 * dp).toInt(), (36 * dp).toInt()).apply {
-                    marginEnd = (12 * dp).toInt()
+                layoutParams = LinearLayout.LayoutParams((40 * dp).toInt(), (40 * dp).toInt()).apply {
+                    marginEnd = (14 * dp).toInt()
                 }
             }
 
@@ -388,7 +388,7 @@ class FinanceFragment : Fragment(), DotoTab {
             }
             val tvTitle = TextView(requireContext()).apply {
                 text = e.optString("title")
-                textSize = 14f
+                textSize = 15.5f
                 paint.isFakeBoldText = true
                 setTextColor(ContextCompat.getColor(requireContext(), R.color.doto_text))
             }
@@ -402,15 +402,19 @@ class FinanceFragment : Fragment(), DotoTab {
             }
             val tvSub = TextView(requireContext()).apply {
                 text = sub
-                textSize = 11f
+                textSize = 13f
                 setTextColor(ContextCompat.getColor(requireContext(), R.color.doto_muted))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (3 * dp).toInt() }
             }
             mid.addView(tvTitle)
             mid.addView(tvSub)
 
             val tvAmt = TextView(requireContext()).apply {
                 text = amtText
-                textSize = 14f
+                textSize = 15.5f
                 paint.isFakeBoldText = true
                 setTextColor(colColor)
             }

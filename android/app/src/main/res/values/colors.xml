@@ -1,38 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Surfaces & Neutrals -->
-    <color name="doto_bg_light">#F5F6FA</color>
+    <!-- Care Editorial Design System Palette -->
+    <color name="doto_bg_light">#F8F7F4</color>
     <color name="doto_surface_light">#FFFFFF</color>
-    <color name="doto_surface_subtle_light">#EEF0F6</color>
-    <color name="doto_border_light">#E5E7F0</color>
-    <color name="doto_text_light">#11131A</color>
-    <color name="doto_muted_light">#6E7385</color>
+    <color name="doto_surface_subtle_light">#FAF9F6</color>
+    <color name="doto_border_light">#EFECE6</color>
+    <color name="doto_border_strong">#E4E4E7</color>
+    <color name="doto_text_light">#18181B</color>
+    <color name="doto_body_light">#27272A</color>
+    <color name="doto_muted_light">#71717A</color>
 
-    <color name="doto_bg_dark">#0B0C10</color>
-    <color name="doto_surface_dark">#14161F</color>
-    <color name="doto_surface_subtle_dark">#1C1F2B</color>
-    <color name="doto_border_dark">#242836</color>
-    <color name="doto_text_dark">#F8F9FC</color>
-    <color name="doto_muted_dark">#8E95AA</color>
+    <!-- Primary Care Accents: Terracotta Coral + Charcoal Ink -->
+    <color name="doto_accent">#E86A3B</color>
+    <color name="doto_accent_deep">#C85227</color>
+    <color name="doto_charcoal">#141413</color>
+    <color name="doto_dock_bg">#202022</color>
 
-    <!-- Brand & Signature Accents -->
-    <color name="doto_accent">#5B5BFF</color>
-    <color name="doto_accent_end">#7C5CFF</color>
-    <color name="doto_cobalt">#1D63FF</color>
-    <color name="doto_lime">#D4F94F</color>
+    <!-- Semantic Editorial Accents -->
+    <color name="doto_emerald">#0F766E</color>
+    <color name="doto_emerald_bright">#10B981</color>
+    <color name="doto_rose">#DC2626</color>
+    <color name="doto_amber">#D97706</color>
+    <color name="doto_cobalt">#2563EB</color>
+    <color name="doto_violet">#7C3AED</color>
 
-    <!-- Semantic Colors -->
-    <color name="doto_emerald">#10B981</color>
-    <color name="doto_rose">#F43F5E</color>
-    <color name="doto_amber">#F59E0B</color>
-    <color name="doto_sky">#38BDF8</color>
-    <color name="doto_violet">#8B5CF6</color>
+    <!-- Soft Pastel Icon & Badge Tints -->
+    <color name="doto_tint_accent">#FFEDD5</color>
+    <color name="doto_tint_coral">#FFEDD5</color>
+    <color name="doto_tint_emerald">#ECFDF5</color>
+    <color name="doto_tint_rose">#FFF5F2</color>
+    <color name="doto_tint_cobalt">#DBEAFE</color>
+    <color name="doto_tint_linen">#EFECE6</color>
 
-    <!-- Soft Tints (Light/Dark safe alpha fills) -->
-    <color name="doto_tint_accent">#1F5B5BFF</color>
-    <color name="doto_tint_emerald">#1F10B981</color>
-    <color name="doto_tint_rose">#1FF43F5E</color>
-    <color name="doto_tint_amber">#1FF59E0B</color>
-    <color name="doto_tint_sky">#1F38BDF8</color>
-    <color name="doto_tint_violet">#1F8B5CF6</color>
+    <!-- Compatibility aliases kept clean -->
+    <color name="doto_sky">#2563EB</color>
+    <color name="doto_bg_dark">#F8F7F4</color>
+    <color name="doto_surface_dark">#FFFFFF</color>
+    <color name="doto_surface_subtle_dark">#FAF9F6</color>
+    <color name="doto_border_dark">#EFECE6</color>
+    <color name="doto_text_dark">#18181B</color>
+    <color name="doto_muted_dark">#71717A</color>
 </resources>

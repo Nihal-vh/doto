@@ -27,14 +27,14 @@
                 android:orientation="horizontal">
 
                 <TextView
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
                     android:background="@drawable/bg_circle_accent"
                     android:fontFamily="sans-serif-black"
                     android:gravity="center"
                     android:text="D."
                     android:textColor="#FFFFFF"
-                    android:textSize="18sp" />
+                    android:textSize="19sp" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -74,9 +74,9 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="28dp"
                 app:cardBackgroundColor="@color/doto_surface"
-                app:cardCornerRadius="18dp"
+                app:cardCornerRadius="22dp"
                 app:cardElevation="0dp"
                 app:strokeColor="@color/doto_border"
                 app:strokeWidth="1dp">
@@ -85,7 +85,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="20dp">
+                    android:padding="24dp">
 
                     <TextView
                         android:id="@+id/txtAuthHeading"

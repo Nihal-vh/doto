@@ -2,6 +2,7 @@ package com.nihalvh.doto
 
 import android.Manifest
 import android.content.Intent
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
@@ -13,6 +14,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -50,6 +52,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         super.onCreate(savedInstanceState)
         prefs = PrefsStore(this)
         api = DotoApiClient(this)
@@ -63,6 +66,10 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        val ctrl = WindowCompat.getInsetsController(window, window.decorView)
+        ctrl.isAppearanceLightStatusBars = true
+        ctrl.isAppearanceLightNavigationBars = true
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootContainer) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
@@ -94,7 +101,7 @@ class MainActivity : AppCompatActivity() {
             openRemindersSheet()
         }
 
-        binding.btnCenterAdd.setOnClickListener {
+        binding.btnQuickAdd.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             (tabFragments[activeTabId] as? DotoTab)?.onPrimaryAdd()
         }
@@ -138,9 +145,9 @@ class MainActivity : AppCompatActivity() {
     fun selectTab(tabId: Int) {
         activeTabId = tabId
         binding.txtScreenTitle.text = when (tabId) {
-            TAB_TODAY -> "Overview"
+            TAB_TODAY -> "Today"
             TAB_TASKS -> "Schedule"
-            TAB_HABITS -> "Habits & Stats"
+            TAB_HABITS -> "Habits"
             TAB_FINANCE -> "Finance"
             else -> "DOTO"
         }
@@ -151,26 +158,28 @@ class MainActivity : AppCompatActivity() {
         }
         tx.commitAllowingStateLoss()
 
-        val activeCol = ContextCompat.getColor(this, R.color.doto_accent)
-        val mutedCol = ContextCompat.getColor(this, R.color.doto_muted)
+        val coralCol = ContextCompat.getColor(this, R.color.doto_accent)
+        val inactiveCol = Color.parseColor("#A1A1AA")
 
-        fun styleTab(icon: ImageView, label: TextView, active: Boolean) {
-            icon.setColorFilter(if (active) activeCol else mutedCol)
-            label.setTextColor(if (active) activeCol else mutedCol)
-            label.isFakeBold(active)
+        fun styleDockTab(container: LinearLayout, icon: ImageView, label: TextView, active: Boolean) {
+            if (active) {
+                container.setBackgroundResource(R.drawable.bg_dock_active_pill)
+                icon.setColorFilter(coralCol)
+                label.visibility = View.VISIBLE
+                label.paint.isFakeBoldText = true
+            } else {
+                container.background = null
+                icon.setColorFilter(inactiveCol)
+                label.visibility = View.GONE
+            }
         }
 
-        styleTab(binding.iconToday, binding.labelToday, tabId == TAB_TODAY)
-        styleTab(binding.iconTasks, binding.labelTasks, tabId == TAB_TASKS)
-        styleTab(binding.iconHabits, binding.labelHabits, tabId == TAB_HABITS)
-        styleTab(binding.iconFinance, binding.labelFinance, tabId == TAB_FINANCE)
+        styleDockTab(binding.tabToday, binding.iconToday, binding.labelToday, tabId == TAB_TODAY)
+        styleDockTab(binding.tabTasks, binding.iconTasks, binding.labelTasks, tabId == TAB_TASKS)
+        styleDockTab(binding.tabHabits, binding.iconHabits, binding.labelHabits, tabId == TAB_HABITS)
+        styleDockTab(binding.tabFinance, binding.iconFinance, binding.labelFinance, tabId == TAB_FINANCE)
 
         (tabFragments[tabId] as? DotoTab)?.onTabActivated()
-    }
-
-    private fun TextView.isFakeBold(bold: Boolean) {
-        paint.isFakeBoldText = bold
-        invalidate()
     }
 
     fun setSyncing(syncing: Boolean) {
@@ -210,40 +219,37 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    /**
-     * 2-Column Bento Workspace Hub Drawer (launched from top-left Grid icon, inspired by Image 1 & 2).
-     */
     fun openWorkspaceHubSheet() {
         val dialog = BottomSheetDialog(this)
         val dp = resources.displayMetrics.density
-        val pad = (18 * dp).toInt()
+        val pad = (22 * dp).toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(getColor(R.color.doto_surface))
-            setPadding(pad, (14 * dp).toInt(), pad, (24 * dp).toInt())
+            setPadding(pad, (16 * dp).toInt(), pad, (26 * dp).toInt())
         }
 
         val handle = View(this).apply {
             setBackgroundColor(getColor(R.color.doto_border))
             layoutParams = LinearLayout.LayoutParams((36 * dp).toInt(), (4 * dp).toInt()).apply {
                 gravity = android.view.Gravity.CENTER_HORIZONTAL
-                bottomMargin = (14 * dp).toInt()
+                bottomMargin = (16 * dp).toInt()
             }
         }
         val title = TextView(this).apply {
-            text = "Workspace Hub"
-            textSize = 18f
+            text = "Workspace"
+            textSize = 20f
             paint.isFakeBoldText = true
             setTextColor(getColor(R.color.doto_text))
         }
         val sub = TextView(this).apply {
-            text = "Jump to any DOTO module"
-            textSize = 12f
+            text = "Open any DOTO module"
+            textSize = 13.5f
             setTextColor(getColor(R.color.doto_muted))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = (14 * dp).toInt() }
+            ).apply { topMargin = (2 * dp).toInt(); bottomMargin = (16 * dp).toInt() }
         }
 
         val grid = GridLayout(this).apply {
@@ -255,23 +261,23 @@ class MainActivity : AppCompatActivity() {
         }
 
         val modules = listOf(
-            Triple("projects", "Projects", "Active builds & logs" to R.color.doto_accent),
+            Triple("projects", "Projects", "Builds & sessions" to R.color.doto_accent),
             Triple("goals", "Goals", "Short & long targets" to R.color.doto_emerald),
-            Triple("learning", "Roadmaps", "Step-by-step learning" to R.color.doto_cobalt),
-            Triple("journal", "Journal", "Daily energy & wins" to R.color.doto_amber),
-            Triple("readings", "Readings", "Books & page tracker" to R.color.doto_violet),
-            Triple("ideas", "Ideas", "Notes & promote" to R.color.doto_sky),
+            Triple("learning", "Roadmaps", "Step-by-step topics" to R.color.doto_cobalt),
+            Triple("journal", "Journal", "Energy & daily wins" to R.color.doto_amber),
+            Triple("readings", "Readings", "Books & pages" to R.color.doto_violet),
+            Triple("ideas", "Ideas", "Notes & drafts" to R.color.doto_accent),
             Triple("contacts", "Contacts", "People & handles" to R.color.doto_emerald),
-            Triple("vault", "Vault", "SSH, env & snippets" to R.color.doto_rose),
-            Triple("academics", "Academics", "IGNOU coursework" to R.color.doto_accent),
-            Triple("maintenance", "Assets", "Vehicles & upkeep" to R.color.doto_amber)
+            Triple("vault", "Vault", "SSH & configs" to R.color.doto_rose),
+            Triple("academics", "Academics", "IGNOU coursework" to R.color.doto_cobalt),
+            Triple("maintenance", "Assets", "Service logs" to R.color.doto_amber)
         )
 
         modules.forEach { (key, modTitle, meta) ->
             val (modSub, colorRes) = meta
             val card = MaterialCardView(this).apply {
-                setCardBackgroundColor(getColor(R.color.doto_bg))
-                radius = 16 * dp
+                setCardBackgroundColor(getColor(R.color.doto_surface_subtle))
+                radius = 18 * dp
                 cardElevation = 0f
                 strokeWidth = (1 * dp).toInt()
                 strokeColor = getColor(R.color.doto_border)
@@ -280,7 +286,7 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = GridLayout.LayoutParams().apply {
                     width = 0
                     columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                    val m = (5 * dp).toInt()
+                    val m = (6 * dp).toInt()
                     setMargins(m, m, m, m)
                 }
                 setOnClickListener {
@@ -291,26 +297,30 @@ class MainActivity : AppCompatActivity() {
             }
             val inner = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                val p = (13 * dp).toInt()
+                val p = (16 * dp).toInt()
                 setPadding(p, p, p, p)
             }
             val dot = View(this).apply {
                 setBackgroundResource(R.drawable.bg_circle_accent)
                 backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(colorRes))
                 layoutParams = LinearLayout.LayoutParams((10 * dp).toInt(), (10 * dp).toInt()).apply {
-                    bottomMargin = (8 * dp).toInt()
+                    bottomMargin = (10 * dp).toInt()
                 }
             }
             val tvTitle = TextView(this).apply {
                 text = modTitle
-                textSize = 14f
+                textSize = 15.5f
                 paint.isFakeBoldText = true
                 setTextColor(getColor(R.color.doto_text))
             }
             val tvSub = TextView(this).apply {
                 text = modSub
-                textSize = 11f
+                textSize = 12.5f
                 setTextColor(getColor(R.color.doto_muted))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (2 * dp).toInt() }
             }
             inner.addView(dot)
             inner.addView(tvTitle)
@@ -349,12 +359,12 @@ class MainActivity : AppCompatActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(getColor(R.color.doto_surface))
-            val p = (18 * dp).toInt()
+            val p = (20 * dp).toInt()
             setPadding(p, p, p, p)
         }
         val heading = TextView(this).apply {
             text = "Active Reminders"
-            textSize = 17f
+            textSize = 18f
             paint.isFakeBoldText = true
             setTextColor(getColor(R.color.doto_text))
         }
@@ -362,8 +372,8 @@ class MainActivity : AppCompatActivity() {
             layoutManager = LinearLayoutManager(this@MainActivity)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                (360 * dp).toInt()
-            ).apply { topMargin = (10 * dp).toInt() }
+                (380 * dp).toInt()
+            ).apply { topMargin = (12 * dp).toInt() }
         }
         val rAdapter = DotoListAdapter()
         rv.adapter = rAdapter

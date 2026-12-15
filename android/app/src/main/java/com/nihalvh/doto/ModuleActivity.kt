@@ -32,6 +32,9 @@ class ModuleActivity : AppCompatActivity() {
         get() = if (detailId.isNotBlank()) "mod_${moduleKey}_$detailId" else "mod_$moduleKey"
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+            androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+        )
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityModuleBinding.inflate(layoutInflater)

@@ -8,22 +8,22 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingBottom="18dp">
+        android:paddingBottom="24dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="14dp"
-            android:paddingTop="6dp">
+            android:paddingHorizontal="20dp"
+            android:paddingTop="10dp">
 
-            <!-- Electric Indigo-Violet Gradient Balance Hero (inspired by Image 4 & 5) -->
+            <!-- Care Coral Balance Hero Card -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_hero_gradient"
                 android:orientation="vertical"
-                android:padding="18dp">
+                android:padding="22dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -35,20 +35,21 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
                         android:text="Current Net Balance"
-                        android:textColor="#D9FFFFFF"
-                        android:textSize="12sp" />
+                        android:textColor="#E6FFFFFF"
+                        android:textSize="13.5sp" />
 
                     <TextView
                         android:id="@+id/btnPeriodPill"
                         android:layout_width="wrap_content"
-                        android:layout_height="28dp"
+                        android:layout_height="30dp"
                         android:background="@drawable/bg_glass_pill"
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="This Month"
                         android:textColor="#FFFFFF"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -56,19 +57,20 @@
                     android:id="@+id/txtHeroNetBalance"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="-0.02"
                     android:text="₹0"
                     android:textColor="#FFFFFF"
-                    android:textSize="32sp" />
+                    android:textSize="34sp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="18dp"
                     android:background="@drawable/bg_glass_pill"
                     android:orientation="horizontal"
-                    android:padding="12dp">
+                    android:padding="14dp">
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -80,18 +82,18 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Income"
-                            android:textColor="#CCFFFFFF"
-                            android:textSize="10sp" />
+                            android:textColor="#D9FFFFFF"
+                            android:textSize="11.5sp" />
 
                         <TextView
                             android:id="@+id/txtHeroIncome"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="3dp"
                             android:fontFamily="sans-serif-medium"
                             android:text="₹0"
                             android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
+                            android:textSize="15sp" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -104,18 +106,18 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Expenses"
-                            android:textColor="#CCFFFFFF"
-                            android:textSize="10sp" />
+                            android:textColor="#D9FFFFFF"
+                            android:textSize="11.5sp" />
 
                         <TextView
                             android:id="@+id/txtHeroExpense"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="3dp"
                             android:fontFamily="sans-serif-medium"
                             android:text="₹0"
                             android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
+                            android:textSize="15sp" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -128,31 +130,31 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Pending"
-                            android:textColor="#CCFFFFFF"
-                            android:textSize="10sp" />
+                            android:textColor="#D9FFFFFF"
+                            android:textSize="11.5sp" />
 
                         <TextView
                             android:id="@+id/txtHeroReceivable"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="3dp"
                             android:fontFamily="sans-serif-medium"
                             android:text="₹0"
                             android:textColor="#FFFFFF"
-                            android:textSize="14sp" />
+                            android:textSize="15sp" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Donut Category Report Card (inspired by Image 5 Report) -->
+            <!-- Expenses Report Card -->
             <LinearLayout
                 android:id="@+id/donutCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="16dp"
                 android:background="@drawable/bg_card"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="20dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -167,25 +169,25 @@
                         android:fontFamily="sans-serif-medium"
                         android:text="Expenses Report"
                         android:textColor="@color/doto_text"
-                        android:textSize="15sp" />
+                        android:textSize="16.5sp" />
 
                     <TextView
                         android:id="@+id/btnAddIncomeInline"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_pill_subtle"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="5dp"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="6dp"
                         android:text="+ Income"
                         android:textColor="@color/doto_emerald"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="16dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -198,7 +200,7 @@
                         android:id="@+id/categoryBreakdownList"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="14dp"
+                        android:layout_marginStart="16dp"
                         android:layout_weight="1"
                         android:orientation="vertical" />
                 </LinearLayout>
@@ -206,26 +208,26 @@
                 <com.nihalvh.doto.SparklineView
                     android:id="@+id/expenseSparkline"
                     android:layout_width="match_parent"
-                    android:layout_height="64dp"
-                    android:layout_marginTop="12dp" />
+                    android:layout_height="68dp"
+                    android:layout_marginTop="16dp" />
             </LinearLayout>
 
-            <!-- Accounts Horizontal Strip -->
+            <!-- Accounts Strip -->
             <TextView
                 android:id="@+id/txtAccountsLabel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="24dp"
                 android:fontFamily="sans-serif-medium"
                 android:text="Accounts"
                 android:textColor="@color/doto_text"
-                android:textSize="15sp" />
+                android:textSize="17sp" />
 
             <HorizontalScrollView
                 android:id="@+id/accountsCarouselScroll"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:scrollbars="none">
 
                 <LinearLayout
@@ -235,11 +237,10 @@
                     android:orientation="horizontal" />
             </HorizontalScrollView>
 
-            <!-- Type Filter Chips + Transactions -->
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="16dp"
                 android:scrollbars="none">
 
                 <com.google.android.material.chip.ChipGroup
@@ -251,17 +252,17 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="14dp"
                 android:fontFamily="sans-serif-medium"
                 android:text="Transactions"
                 android:textColor="@color/doto_text"
-                android:textSize="15sp" />
+                android:textSize="17sp" />
 
             <LinearLayout
                 android:id="@+id/transactionsListContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:orientation="vertical" />
 
         </LinearLayout>

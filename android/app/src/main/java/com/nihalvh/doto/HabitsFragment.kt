@@ -264,11 +264,11 @@ class HabitsFragment : Fragment(), DotoTab {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 setBackgroundResource(R.drawable.bg_card)
-                setPadding((14 * dp).toInt(), (13 * dp).toInt(), (14 * dp).toInt(), (13 * dp).toInt())
+                setPadding((18 * dp).toInt(), (16 * dp).toInt(), (18 * dp).toInt(), (16 * dp).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (8 * dp).toInt() }
+                ).apply { bottomMargin = (12 * dp).toInt() }
                 setOnClickListener {
                     it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     if (done) openMissedSheet(hid) else logHabit(hid, "done")
@@ -295,15 +295,19 @@ class HabitsFragment : Fragment(), DotoTab {
             }
             val tvTitle = TextView(requireContext()).apply {
                 text = h.optString("title")
-                textSize = 14f
+                textSize = 15.5f
                 paint.isFakeBoldText = true
                 setTextColor(ContextCompat.getColor(requireContext(), R.color.doto_text))
             }
             val tt = h.optString("target_time", "").takeUnless { it == "null" } ?: ""
             val tvSub = TextView(requireContext()).apply {
                 text = listOf(h.optString("category", "routine"), tt).filter { it.isNotBlank() }.joinToString(" · ")
-                textSize = 11f
+                textSize = 13f
                 setTextColor(ContextCompat.getColor(requireContext(), R.color.doto_muted))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (3 * dp).toInt() }
             }
             col.addView(tvTitle)
             col.addView(tvSub)

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="doto_bg">@color/doto_bg_dark</color>
-    <color name="doto_surface">@color/doto_surface_dark</color>
-    <color name="doto_surface_subtle">@color/doto_surface_subtle_dark</color>
-    <color name="doto_border">@color/doto_border_dark</color>
-    <color name="doto_text">@color/doto_text_dark</color>
-    <color name="doto_muted">@color/doto_muted_dark</color>
-    <color name="doto_btn_bg">@color/doto_accent</color>
+    <color name="doto_bg">@color/doto_bg_light</color>
+    <color name="doto_surface">@color/doto_surface_light</color>
+    <color name="doto_surface_subtle">@color/doto_surface_subtle_light</color>
+    <color name="doto_border">@color/doto_border_light</color>
+    <color name="doto_text">@color/doto_text_light</color>
+    <color name="doto_muted">@color/doto_muted_light</color>
+    <color name="doto_btn_bg">@color/doto_charcoal</color>
     <color name="doto_btn_text">#FFFFFF</color>
 </resources>

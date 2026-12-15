@@ -61,6 +61,8 @@ class TodayFragment : Fragment(), DotoTab {
 
         val firstName = prefs.userName.trim().split(" ").firstOrNull()?.takeIf { it.isNotBlank() } ?: "there"
         txtGreeting.text = "Hello, $firstName"
+        segProgress.activeColor = Color.WHITE
+        segProgress.trackColor = Color.parseColor("#4DFFFFFF")
 
         swipe.setOnRefreshListener { refreshNow() }
         view.findViewById<View>(R.id.btnViewAllProjects).setOnClickListener {
@@ -188,17 +190,17 @@ class TodayFragment : Fragment(), DotoTab {
         for (i in 0 until minOf(6, projects.length())) {
             val p = projects.getJSONObject(i)
             val pid = p.optString("id")
-            val isBlue = (i % 2 == 1)
+            val isDark = (i % 2 == 0)
 
             val card = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.VERTICAL
-                setBackgroundResource(if (isBlue) R.drawable.bg_hero_card_blue else R.drawable.bg_hero_card_dark)
-                val pad = (16 * dp).toInt()
+                setBackgroundResource(if (isDark) R.drawable.bg_hero_card_dark else R.drawable.bg_hero_card_blue)
+                val pad = (18 * dp).toInt()
                 setPadding(pad, pad, pad, pad)
                 isClickable = true
                 isFocusable = true
-                layoutParams = LinearLayout.LayoutParams((228 * dp).toInt(), (138 * dp).toInt()).apply {
-                    marginEnd = (10 * dp).toInt()
+                layoutParams = LinearLayout.LayoutParams((244 * dp).toInt(), (148 * dp).toInt()).apply {
+                    marginEnd = (12 * dp).toInt()
                 }
                 setOnClickListener {
                     it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -208,10 +210,11 @@ class TodayFragment : Fragment(), DotoTab {
 
             val badge = TextView(requireContext()).apply {
                 text = p.optString("project_type", "software").uppercase()
-                textSize = 10f
-                setTextColor(Color.parseColor("#D8E2FF"))
-                setBackgroundResource(R.drawable.bg_glass_pill)
-                setPadding((8 * dp).toInt(), (3 * dp).toInt(), (8 * dp).toInt(), (3 * dp).toInt())
+                textSize = 11f
+                paint.isFakeBoldText = true
+                setTextColor(if (isDark) Color.parseColor("#E4E4E7") else ContextCompat.getColor(requireContext(), R.color.doto_accent))
+                setBackgroundResource(if (isDark) R.drawable.bg_glass_pill else R.drawable.bg_pill_subtle)
+                setPadding((10 * dp).toInt(), (4 * dp).toInt(), (10 * dp).toInt(), (4 * dp).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -220,11 +223,12 @@ class TodayFragment : Fragment(), DotoTab {
 
             val title = TextView(requireContext()).apply {
                 text = p.optString("name")
-                textSize = 15f
+                textSize = 16f
                 paint.isFakeBoldText = true
+                setLineSpacing(4 * dp, 1f)
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setTextColor(Color.WHITE)
+                setTextColor(if (isDark) Color.WHITE else ContextCompat.getColor(requireContext(), R.color.doto_text))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     0,
@@ -233,13 +237,13 @@ class TodayFragment : Fragment(), DotoTab {
             }
 
             val next = p.optString("resume_next_action", "").takeIf { it.isNotBlank() && it != "null" }
-                ?: "Tap to log work session"
+                ?: "Tap to log session"
             val sub = TextView(requireContext()).apply {
                 text = next
-                textSize = 11f
+                textSize = 12.5f
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setTextColor(Color.parseColor("#B8C4E8"))
+                setTextColor(if (isDark) Color.parseColor("#A1A1AA") else ContextCompat.getColor(requireContext(), R.color.doto_muted))
             }
 
             card.addView(badge)
@@ -334,13 +338,13 @@ class TodayFragment : Fragment(), DotoTab {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
             setBackgroundResource(R.drawable.bg_card)
-            setPadding((14 * dp).toInt(), (12 * dp).toInt(), (14 * dp).toInt(), (12 * dp).toInt())
+            setPadding((18 * dp).toInt(), (16 * dp).toInt(), (18 * dp).toInt(), (16 * dp).toInt())
             isClickable = true
             isFocusable = true
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = (8 * dp).toInt() }
+            ).apply { bottomMargin = (12 * dp).toInt() }
             setOnClickListener {
                 it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 onTap()
@@ -349,14 +353,14 @@ class TodayFragment : Fragment(), DotoTab {
 
         val checkDot = TextView(ctx).apply {
             text = if (isChecked) "✓" else ""
-            textSize = 12f
+            textSize = 13f
             gravity = android.view.Gravity.CENTER
             setTextColor(Color.WHITE)
             background = if (isChecked) ContextCompat.getDrawable(ctx, R.drawable.bg_circle_accent)
             else ContextCompat.getDrawable(ctx, R.drawable.bg_pill_subtle)
             if (isChecked) backgroundTintList = ColorStateList.valueOf(accentColor)
-            layoutParams = LinearLayout.LayoutParams((24 * dp).toInt(), (24 * dp).toInt()).apply {
-                marginEnd = (12 * dp).toInt()
+            layoutParams = LinearLayout.LayoutParams((26 * dp).toInt(), (26 * dp).toInt()).apply {
+                marginEnd = (14 * dp).toInt()
             }
         }
 
@@ -366,8 +370,9 @@ class TodayFragment : Fragment(), DotoTab {
         }
         val tvTitle = TextView(ctx).apply {
             text = titleText
-            textSize = 14f
+            textSize = 15.5f
             paint.isFakeBoldText = true
+            setLineSpacing(3 * dp, 1f)
             if (isChecked) {
                 paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
                 setTextColor(ContextCompat.getColor(ctx, R.color.doto_muted))
@@ -377,8 +382,12 @@ class TodayFragment : Fragment(), DotoTab {
         }
         val tvSub = TextView(ctx).apply {
             text = subText
-            textSize = 11f
+            textSize = 13f
             setTextColor(ContextCompat.getColor(ctx, R.color.doto_muted))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (3 * dp).toInt() }
         }
         textCol.addView(tvTitle)
         if (subText.isNotBlank()) textCol.addView(tvSub)
@@ -389,11 +398,11 @@ class TodayFragment : Fragment(), DotoTab {
         if (pillText.isNotBlank()) {
             val pill = TextView(ctx).apply {
                 text = pillText
-                textSize = 10f
+                textSize = 11.5f
                 paint.isFakeBoldText = true
                 setTextColor(accentColor)
                 setBackgroundResource(R.drawable.bg_pill_subtle)
-                setPadding((9 * dp).toInt(), (4 * dp).toInt(), (9 * dp).toInt(), (4 * dp).toInt())
+                setPadding((11 * dp).toInt(), (6 * dp).toInt(), (11 * dp).toInt(), (6 * dp).toInt())
             }
             card.addView(pill)
         }

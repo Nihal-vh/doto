@@ -107,7 +107,7 @@ class TasksFragment : Fragment(), DotoTab {
         txtMonth.text = monthFmt.format(weekAnchor.time)
 
         val dp = resources.displayMetrics.density
-        val activeCol = ContextCompat.getColor(requireContext(), R.color.doto_accent)
+        val activeCol = ContextCompat.getColor(requireContext(), R.color.doto_charcoal)
         val textCol = ContextCompat.getColor(requireContext(), R.color.doto_text)
         val mutedCol = ContextCompat.getColor(requireContext(), R.color.doto_muted)
 

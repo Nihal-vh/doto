@@ -115,7 +115,7 @@ class SystemController extends Controller
 
     public function downloadApk(): void
     {
-        $apkPath = APP_ROOT . '/assets/downloads/doto-v2.1.0.apk';
+        $apkPath = APP_ROOT . '/assets/downloads/doto-v2.2.0.apk';
         if (!is_file($apkPath)) {
             $candidates = glob(APP_ROOT . '/assets/downloads/*.apk') ?: [];
             if (!empty($candidates)) {

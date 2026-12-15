@@ -9,22 +9,22 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingBottom="18dp">
+        android:paddingBottom="24dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="14dp"
-            android:paddingTop="6dp">
+            android:paddingHorizontal="20dp"
+            android:paddingTop="10dp">
 
-            <!-- Streak + 7-Day Dot Strip Card (inspired by Image 2) -->
+            <!-- Streak Card -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_card"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="20dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -39,18 +39,18 @@
                         android:fontFamily="sans-serif-medium"
                         android:text="Weekly Streak"
                         android:textColor="@color/doto_text"
-                        android:textSize="15sp" />
+                        android:textSize="16.5sp" />
 
                     <TextView
                         android:id="@+id/txtStreakBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_pill_subtle"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="5dp"
                         android:text="0 Days"
-                        android:textColor="@color/doto_amber"
-                        android:textSize="11sp"
+                        android:textColor="@color/doto_accent"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -58,44 +58,44 @@
                     android:id="@+id/streakDotsRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="16dp"
                     android:orientation="horizontal" />
             </LinearLayout>
 
-            <!-- Analytics Bento Grid: Circular Ring + KPI Metrics (inspired by Image 2 & 3) -->
+            <!-- Ring + Metrics Bento -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="16dp"
                 android:orientation="horizontal">
 
                 <LinearLayout
                     android:layout_width="0dp"
-                    android:layout_height="154dp"
+                    android:layout_height="168dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_card"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:padding="12dp">
+                    android:padding="16dp">
 
                     <com.nihalvh.doto.CircularProgressView
                         android:id="@+id/habitCompletionRing"
-                        android:layout_width="104dp"
-                        android:layout_height="104dp" />
+                        android:layout_width="108dp"
+                        android:layout_height="108dp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:text="Today's Habits"
                         android:textColor="@color/doto_muted"
-                        android:textSize="11sp" />
+                        android:textSize="12.5sp" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="0dp"
-                    android:layout_height="154dp"
-                    android:layout_marginStart="10dp"
+                    android:layout_height="168dp"
+                    android:layout_marginStart="12dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -106,7 +106,7 @@
                         android:background="@drawable/bg_card"
                         android:gravity="center_vertical"
                         android:orientation="vertical"
-                        android:paddingHorizontal="14dp">
+                        android:paddingHorizontal="16dp">
 
                         <TextView
                             android:id="@+id/txtOnTimeVal"
@@ -115,25 +115,26 @@
                             android:fontFamily="sans-serif-medium"
                             android:text="0/0"
                             android:textColor="@color/doto_emerald"
-                            android:textSize="20sp" />
+                            android:textSize="22sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
                             android:text="Completed Today"
                             android:textColor="@color/doto_muted"
-                            android:textSize="11sp" />
+                            android:textSize="12.5sp" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_card"
                         android:gravity="center_vertical"
                         android:orientation="vertical"
-                        android:paddingHorizontal="14dp">
+                        android:paddingHorizontal="16dp">
 
                         <TextView
                             android:id="@+id/txtSleepSummaryVal"
@@ -141,108 +142,110 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-medium"
                             android:text="--"
-                            android:textColor="@color/doto_sky"
-                            android:textSize="18sp" />
+                            android:textColor="@color/doto_text"
+                            android:textSize="20sp" />
 
                         <TextView
                             android:id="@+id/txtSleepTargetSub"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
                             android:text="Latest Sleep"
                             android:textColor="@color/doto_muted"
-                            android:textSize="11sp" />
+                            android:textSize="12.5sp" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Weekly Bar Chart Card -->
+            <!-- Weekly Consistency Chart -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="16dp"
                 android:background="@drawable/bg_card"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="20dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
-                    android:text="7-Day Consistency"
+                    android:text="7-Day Sleep Consistency"
                     android:textColor="@color/doto_text"
-                    android:textSize="14sp" />
+                    android:textSize="15.5sp" />
 
                 <com.nihalvh.doto.BarChartView
                     android:id="@+id/habitsBarChart"
                     android:layout_width="match_parent"
-                    android:layout_height="112dp"
-                    android:layout_marginTop="10dp" />
+                    android:layout_height="120dp"
+                    android:layout_marginTop="14dp" />
             </LinearLayout>
 
             <!-- Sleep Actions -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="16dp"
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnLogSleep"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="48dp"
                     android:layout_weight="1"
+                    android:backgroundTint="#FFFFFF"
                     android:text="Going to Sleep"
                     android:textAllCaps="false"
                     android:textColor="@color/doto_text"
-                    android:textSize="12sp"
-                    app:cornerRadius="14dp"
+                    android:textSize="13.5sp"
+                    app:cornerRadius="16dp"
                     app:strokeColor="@color/doto_border" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnLogWake"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_marginStart="8dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="10dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/doto_accent"
+                    android:backgroundTint="@color/doto_charcoal"
                     android:text="Woke Up"
                     android:textAllCaps="false"
                     android:textColor="#FFFFFF"
-                    android:textSize="12sp"
-                    app:cornerRadius="14dp" />
+                    android:textSize="13.5sp"
+                    app:cornerRadius="16dp" />
             </LinearLayout>
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="24dp"
                 android:fontFamily="sans-serif-medium"
                 android:text="Habits"
                 android:textColor="@color/doto_text"
-                android:textSize="16sp" />
+                android:textSize="17sp" />
 
             <LinearLayout
                 android:id="@+id/habitsCardsContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:orientation="vertical" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="24dp"
                 android:fontFamily="sans-serif-medium"
                 android:text="Recent Sleep"
                 android:textColor="@color/doto_text"
-                android:textSize="16sp" />
+                android:textSize="17sp" />
 
             <LinearLayout
                 android:id="@+id/sleepHistoryContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:orientation="vertical" />
 
         </LinearLayout>
