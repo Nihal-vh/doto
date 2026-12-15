@@ -187,10 +187,10 @@ $isMoreActive = in_array($activeNav ?? '', ['habits', 'goals', 'ideas', 'learnin
                 <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400"></i>
             </button>
 
-            <a href="download-apk" download="doto-v1.0.0.apk" id="android-apk-download-btn" class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#202023] text-zinc-800 dark:text-zinc-200 text-xs font-semibold active:scale-[0.99] transition">
+            <a href="download-apk?v=2.1.0" download="doto-v2.1.0.apk" id="android-apk-download-btn" class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#202023] text-zinc-800 dark:text-zinc-200 text-xs font-semibold active:scale-[0.99] transition">
                 <span class="flex items-center gap-2">
                     <i data-lucide="smartphone" class="w-4 h-4"></i>
-                    <span>Download Android App (.apk)</span>
+                    <span>Download Android App (.apk · v2.1.0)</span>
                 </span>
                 <i data-lucide="download" class="w-4 h-4 text-zinc-400"></i>
             </a>

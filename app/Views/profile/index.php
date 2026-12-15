@@ -644,11 +644,11 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <a href="download-apk" download="doto-v1.0.0.apk" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-800 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:bg-zinc-700 dark:hover:bg-zinc-200 transition shadow-xs">
+                    <a href="download-apk?v=2.1.0" download="doto-v2.1.0.apk" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-800 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:bg-zinc-700 dark:hover:bg-zinc-200 transition shadow-xs">
                         <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                        <span>Download Android APK</span>
+                        <span>Download Android APK (v2.1.0)</span>
                     </a>
-                    <button type="button" onclick="navigator.clipboard.writeText(window.location.origin + '/download-apk'); if(window.showToast) window.showToast('APK link copied!', 'success');" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-zinc-100 dark:bg-[#202023] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-800 transition cursor-pointer">
+                    <button type="button" onclick="navigator.clipboard.writeText(window.location.origin + '/download-apk?v=2.1.0'); if(window.showToast) window.showToast('APK link copied!', 'success');" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-zinc-100 dark:bg-[#202023] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-800 transition cursor-pointer">
                         <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                         <span>Copy Share Link</span>
                     </button>

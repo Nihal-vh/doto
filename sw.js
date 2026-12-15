@@ -1,6 +1,6 @@
-const SHELL_CACHE = 'doto-shell-v4';
-const PAGES_CACHE = 'doto-pages-v4';
-const ASSETS_CACHE = 'doto-assets-v4';
+const SHELL_CACHE = 'doto-shell-v5';
+const PAGES_CACHE = 'doto-pages-v5';
+const ASSETS_CACHE = 'doto-assets-v5';
 let lastPrewarmAt = 0;
 
 const CORE_SHELL_URLS = [
@@ -98,7 +98,7 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(req.url);
 
-    // Never cache action endpoints, OAuth/download backup routes, MCP API, push cron, logout, or install
+    // Never cache action endpoints, APK downloads, OAuth/backup routes, MCP API, push cron, logout, or install
     if (
         url.origin === self.location.origin &&
         (url.pathname.endsWith('/actions.php') ||
@@ -109,7 +109,11 @@ self.addEventListener('fetch', (event) => {
          url.pathname.includes('/oauth/') ||
          url.pathname.includes('/.well-known/') ||
          url.pathname.endsWith('/logout.php') ||
-         url.pathname.endsWith('/install.php'))
+         url.pathname.endsWith('/install.php') ||
+         url.pathname.endsWith('/download-apk') ||
+         url.pathname.endsWith('/doto.apk') ||
+         url.pathname.endsWith('.apk') ||
+         url.pathname.includes('/assets/downloads/'))
     ) {
         return;
     }

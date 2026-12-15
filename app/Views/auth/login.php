@@ -70,8 +70,8 @@
                     Sign up
                 </a>
                 <div id="android-login-download-wrap" class="mt-2.5">
-                    <a href="download-apk" download="doto-v1.0.0.apk" class="text-[11px] font-mono text-zinc-400 hover:text-zinc-800 dark:hover:text-white underline underline-offset-4">
-                        Download Android App (.apk)
+                    <a href="download-apk?v=2.1.0" download="doto-v2.1.0.apk" class="text-[11px] font-mono text-zinc-400 hover:text-zinc-800 dark:hover:text-white underline underline-offset-4">
+                        Download Android App (.apk · v2.1.0)
                     </a>
                 </div>
                 <div id="android-login-server-wrap" class="hidden mt-2.5">

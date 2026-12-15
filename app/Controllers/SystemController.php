@@ -115,15 +115,24 @@ class SystemController extends Controller
 
     public function downloadApk(): void
     {
-        $apkPath = APP_ROOT . '/assets/downloads/doto-v1.0.0.apk';
+        $apkPath = APP_ROOT . '/assets/downloads/doto-v2.1.0.apk';
+        if (!is_file($apkPath)) {
+            $candidates = glob(APP_ROOT . '/assets/downloads/*.apk') ?: [];
+            if (!empty($candidates)) {
+                usort($candidates, static fn(string $a, string $b): int => filemtime($b) <=> filemtime($a));
+                $apkPath = $candidates[0];
+            }
+        }
         if (!is_file($apkPath)) {
             http_response_code(404);
             exit('Android APK package not found.');
         }
+        $filename = basename($apkPath);
         $size = filesize($apkPath);
         header('Content-Type: application/vnd.android.package-archive');
-        header('Content-Disposition: attachment; filename="doto-v1.0.0.apk"');
-        header('Cache-Control: no-cache, must-revalidate');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
         if ($size !== false) {
             header('Content-Length: ' . $size);
         }
