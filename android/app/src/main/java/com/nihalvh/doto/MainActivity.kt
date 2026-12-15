@@ -6,20 +6,31 @@ import android.os.Build
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.widget.GridLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.card.MaterialCardView
 import com.nihalvh.doto.databinding.ActivityMainBinding
 import org.json.JSONArray
+
+interface DotoTab {
+    fun onTabActivated()
+    fun onPrimaryAdd()
+    fun refreshNow()
+}
 
 class MainActivity : AppCompatActivity() {
 
@@ -27,8 +38,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: PrefsStore
     private lateinit var api: DotoApiClient
 
-    private val tabFragments = mutableMapOf<Int, BaseTabFragment>()
-    private var activeTabId: Int = R.id.nav_today
+    private val tabFragments = mutableMapOf<Int, Fragment>()
+    private var activeTabId: Int = TAB_TODAY
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -59,13 +70,22 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
+        val initial = prefs.userName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "D"
+        binding.btnAvatarProfile.text = initial
+
         NotificationHelper.ensureChannels(this)
         NotificationWorker.schedulePeriodic(this)
         requestNotificationPermissionIfNeeded()
 
         setupTabs(savedInstanceState)
 
-        binding.btnSettings.setOnClickListener {
+        binding.btnHub.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            openWorkspaceHubSheet()
+        }
+
+        binding.btnAvatarProfile.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             startActivity(Intent(this, ServerSettingsActivity::class.java))
         }
 
@@ -74,10 +94,15 @@ class MainActivity : AppCompatActivity() {
             openRemindersSheet()
         }
 
-        binding.btnQuickAdd.setOnClickListener {
+        binding.btnCenterAdd.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            tabFragments[activeTabId]?.onFabClick()
+            (tabFragments[activeTabId] as? DotoTab)?.onPrimaryAdd()
         }
+
+        binding.tabToday.setOnClickListener { selectTab(TAB_TODAY) }
+        binding.tabTasks.setOnClickListener { selectTab(TAB_TASKS) }
+        binding.tabHabits.setOnClickListener { selectTab(TAB_HABITS) }
+        binding.tabFinance.setOnClickListener { selectTab(TAB_FINANCE) }
 
         handleDeepLinkIntent(intent)
         refreshReminderBadge()
@@ -91,62 +116,61 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupTabs(savedInstanceState: Bundle?) {
         if (savedInstanceState == null) {
-            tabFragments[R.id.nav_today] = TodayFragment()
-            tabFragments[R.id.nav_tasks] = TasksFragment()
-            tabFragments[R.id.nav_habits] = HabitsFragment()
-            tabFragments[R.id.nav_finance] = FinanceFragment()
-            tabFragments[R.id.nav_workspace] = WorkspaceFragment()
+            tabFragments[TAB_TODAY] = TodayFragment()
+            tabFragments[TAB_TASKS] = TasksFragment()
+            tabFragments[TAB_HABITS] = HabitsFragment()
+            tabFragments[TAB_FINANCE] = FinanceFragment()
 
             val tx = supportFragmentManager.beginTransaction()
             tabFragments.forEach { (id, frag) ->
                 tx.add(R.id.fragmentContainer, frag, "tab_$id")
-                if (id != R.id.nav_today) tx.hide(frag)
+                if (id != TAB_TODAY) tx.hide(frag)
             }
             tx.commitNow()
         } else {
-            listOf(R.id.nav_today, R.id.nav_tasks, R.id.nav_habits, R.id.nav_finance, R.id.nav_workspace).forEach { id ->
-                (supportFragmentManager.findFragmentByTag("tab_$id") as? BaseTabFragment)?.let {
-                    tabFragments[id] = it
-                }
+            listOf(TAB_TODAY, TAB_TASKS, TAB_HABITS, TAB_FINANCE).forEach { id ->
+                supportFragmentManager.findFragmentByTag("tab_$id")?.let { tabFragments[id] = it }
             }
         }
-
-        binding.bottomNav.setOnItemSelectedListener { item ->
-            switchToTab(item.itemId)
-            true
-        }
-        binding.bottomNav.selectedItemId = R.id.nav_today
-        switchToTab(R.id.nav_today)
+        selectTab(TAB_TODAY)
     }
 
-    /** Programmatic tab switch (updates BottomNavigationView which notifies listener once). */
-    fun selectTab(itemId: Int) {
-        if (binding.bottomNav.selectedItemId != itemId) {
-            binding.bottomNav.selectedItemId = itemId
-        } else {
-            switchToTab(itemId)
-        }
-    }
-
-    private fun switchToTab(itemId: Int) {
-        activeTabId = itemId
-        binding.txtScreenTitle.text = when (itemId) {
-            R.id.nav_today -> "Today"
-            R.id.nav_tasks -> "Tasks"
-            R.id.nav_habits -> "Habits & Sleep"
-            R.id.nav_finance -> "Finance"
-            R.id.nav_workspace -> "Workspace"
+    fun selectTab(tabId: Int) {
+        activeTabId = tabId
+        binding.txtScreenTitle.text = when (tabId) {
+            TAB_TODAY -> "Overview"
+            TAB_TASKS -> "Schedule"
+            TAB_HABITS -> "Habits & Stats"
+            TAB_FINANCE -> "Finance"
             else -> "DOTO"
         }
 
         val tx = supportFragmentManager.beginTransaction()
         tabFragments.forEach { (id, frag) ->
-            if (id == itemId) tx.show(frag) else tx.hide(frag)
+            if (id == tabId) tx.show(frag) else tx.hide(frag)
         }
         tx.commitAllowingStateLoss()
 
-        binding.btnQuickAdd.visibility = if (itemId == R.id.nav_workspace) View.GONE else View.VISIBLE
-        tabFragments[itemId]?.onTabActivated()
+        val activeCol = ContextCompat.getColor(this, R.color.doto_accent)
+        val mutedCol = ContextCompat.getColor(this, R.color.doto_muted)
+
+        fun styleTab(icon: ImageView, label: TextView, active: Boolean) {
+            icon.setColorFilter(if (active) activeCol else mutedCol)
+            label.setTextColor(if (active) activeCol else mutedCol)
+            label.isFakeBold(active)
+        }
+
+        styleTab(binding.iconToday, binding.labelToday, tabId == TAB_TODAY)
+        styleTab(binding.iconTasks, binding.labelTasks, tabId == TAB_TASKS)
+        styleTab(binding.iconHabits, binding.labelHabits, tabId == TAB_HABITS)
+        styleTab(binding.iconFinance, binding.labelFinance, tabId == TAB_FINANCE)
+
+        (tabFragments[tabId] as? DotoTab)?.onTabActivated()
+    }
+
+    private fun TextView.isFakeBold(bold: Boolean) {
+        paint.isFakeBoldText = bold
+        invalidate()
     }
 
     fun setSyncing(syncing: Boolean) {
@@ -167,22 +191,140 @@ class MainActivity : AppCompatActivity() {
         val target = intent?.getStringExtra(EXTRA_TARGET_PATH)?.lowercase() ?: return
         intent.removeExtra(EXTRA_TARGET_PATH)
         when {
-            target.contains("todos") -> selectTab(R.id.nav_tasks)
-            target.contains("habits") || target.contains("sleep") -> selectTab(R.id.nav_habits)
-            target.contains("finance") || target.contains("ledger") -> selectTab(R.id.nav_finance)
+            target.contains("todos") -> selectTab(TAB_TASKS)
+            target.contains("habits") || target.contains("sleep") -> selectTab(TAB_HABITS)
+            target.contains("finance") || target.contains("ledger") -> selectTab(TAB_FINANCE)
             target.contains("projects") -> openModule("projects", "Projects")
             target.contains("goals") -> openModule("goals", "Goals")
             target.contains("academics") -> openModule("academics", "IGNOU Academics")
             target.contains("maintenance") -> openModule("maintenance", "Asset Maintenance")
-            else -> selectTab(R.id.nav_today)
+            else -> selectTab(TAB_TODAY)
         }
     }
 
-    private fun openModule(key: String, title: String) {
+    fun openModule(key: String, title: String, detailId: String = "") {
         startActivity(Intent(this, ModuleActivity::class.java).apply {
             putExtra(ModuleActivity.EXTRA_MODULE, key)
             putExtra(ModuleActivity.EXTRA_TITLE, title)
+            if (detailId.isNotBlank()) putExtra(ModuleActivity.EXTRA_DETAIL_ID, detailId)
         })
+    }
+
+    /**
+     * 2-Column Bento Workspace Hub Drawer (launched from top-left Grid icon, inspired by Image 1 & 2).
+     */
+    fun openWorkspaceHubSheet() {
+        val dialog = BottomSheetDialog(this)
+        val dp = resources.displayMetrics.density
+        val pad = (18 * dp).toInt()
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(getColor(R.color.doto_surface))
+            setPadding(pad, (14 * dp).toInt(), pad, (24 * dp).toInt())
+        }
+
+        val handle = View(this).apply {
+            setBackgroundColor(getColor(R.color.doto_border))
+            layoutParams = LinearLayout.LayoutParams((36 * dp).toInt(), (4 * dp).toInt()).apply {
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                bottomMargin = (14 * dp).toInt()
+            }
+        }
+        val title = TextView(this).apply {
+            text = "Workspace Hub"
+            textSize = 18f
+            paint.isFakeBoldText = true
+            setTextColor(getColor(R.color.doto_text))
+        }
+        val sub = TextView(this).apply {
+            text = "Jump to any DOTO module"
+            textSize = 12f
+            setTextColor(getColor(R.color.doto_muted))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (14 * dp).toInt() }
+        }
+
+        val grid = GridLayout(this).apply {
+            columnCount = 2
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        val modules = listOf(
+            Triple("projects", "Projects", "Active builds & logs" to R.color.doto_accent),
+            Triple("goals", "Goals", "Short & long targets" to R.color.doto_emerald),
+            Triple("learning", "Roadmaps", "Step-by-step learning" to R.color.doto_cobalt),
+            Triple("journal", "Journal", "Daily energy & wins" to R.color.doto_amber),
+            Triple("readings", "Readings", "Books & page tracker" to R.color.doto_violet),
+            Triple("ideas", "Ideas", "Notes & promote" to R.color.doto_sky),
+            Triple("contacts", "Contacts", "People & handles" to R.color.doto_emerald),
+            Triple("vault", "Vault", "SSH, env & snippets" to R.color.doto_rose),
+            Triple("academics", "Academics", "IGNOU coursework" to R.color.doto_accent),
+            Triple("maintenance", "Assets", "Vehicles & upkeep" to R.color.doto_amber)
+        )
+
+        modules.forEach { (key, modTitle, meta) ->
+            val (modSub, colorRes) = meta
+            val card = MaterialCardView(this).apply {
+                setCardBackgroundColor(getColor(R.color.doto_bg))
+                radius = 16 * dp
+                cardElevation = 0f
+                strokeWidth = (1 * dp).toInt()
+                strokeColor = getColor(R.color.doto_border)
+                isClickable = true
+                isFocusable = true
+                layoutParams = GridLayout.LayoutParams().apply {
+                    width = 0
+                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                    val m = (5 * dp).toInt()
+                    setMargins(m, m, m, m)
+                }
+                setOnClickListener {
+                    it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    dialog.dismiss()
+                    openModule(key, modTitle)
+                }
+            }
+            val inner = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                val p = (13 * dp).toInt()
+                setPadding(p, p, p, p)
+            }
+            val dot = View(this).apply {
+                setBackgroundResource(R.drawable.bg_circle_accent)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(colorRes))
+                layoutParams = LinearLayout.LayoutParams((10 * dp).toInt(), (10 * dp).toInt()).apply {
+                    bottomMargin = (8 * dp).toInt()
+                }
+            }
+            val tvTitle = TextView(this).apply {
+                text = modTitle
+                textSize = 14f
+                paint.isFakeBoldText = true
+                setTextColor(getColor(R.color.doto_text))
+            }
+            val tvSub = TextView(this).apply {
+                text = modSub
+                textSize = 11f
+                setTextColor(getColor(R.color.doto_muted))
+            }
+            inner.addView(dot)
+            inner.addView(tvTitle)
+            inner.addView(tvSub)
+            card.addView(inner)
+            grid.addView(card)
+        }
+
+        root.addView(handle)
+        root.addView(title)
+        root.addView(sub)
+        root.addView(grid)
+        dialog.setContentView(root)
+        dialog.show()
     }
 
     private fun refreshReminderBadge() {
@@ -203,26 +345,29 @@ class MainActivity : AppCompatActivity() {
 
     private fun openRemindersSheet() {
         val dialog = BottomSheetDialog(this)
+        val dp = resources.displayMetrics.density
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            val p = (18 * resources.displayMetrics.density).toInt()
+            setBackgroundColor(getColor(R.color.doto_surface))
+            val p = (18 * dp).toInt()
             setPadding(p, p, p, p)
         }
         val heading = TextView(this).apply {
             text = "Active Reminders"
             textSize = 17f
+            paint.isFakeBoldText = true
             setTextColor(getColor(R.color.doto_text))
         }
         val rv = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@MainActivity)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                (380 * resources.displayMetrics.density).toInt()
-            )
+                (360 * dp).toInt()
+            ).apply { topMargin = (10 * dp).toInt() }
         }
         val rAdapter = DotoListAdapter()
         rv.adapter = rAdapter
-        rAdapter.submitList(listOf(ListItem.Row(id = "loading", title = "Checking server...")))
+        rAdapter.submitList(listOf(ListItem.Row(id = "loading", title = "Checking reminders...")))
 
         root.addView(heading)
         root.addView(rv)
@@ -260,7 +405,7 @@ class MainActivity : AppCompatActivity() {
                                         else api.dismissNotification(nid)
                                         runOnUiThread {
                                             reloadSheet()
-                                            tabFragments[activeTabId]?.refreshFromServer(userTriggered = true)
+                                            (tabFragments[activeTabId] as? DotoTab)?.refreshNow()
                                         }
                                     }
                                 },
@@ -289,6 +434,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        const val TAB_TODAY = 1
+        const val TAB_TASKS = 2
+        const val TAB_HABITS = 3
+        const val TAB_FINANCE = 4
         const val EXTRA_TARGET_PATH = "extra_open_url"
     }
 }

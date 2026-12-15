@@ -1,20 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="doto_bg_light">#F4F4F5</color>
+    <!-- Surfaces & Neutrals -->
+    <color name="doto_bg_light">#F5F6FA</color>
     <color name="doto_surface_light">#FFFFFF</color>
-    <color name="doto_surface_subtle_light">#FAFAFA</color>
-    <color name="doto_border_light">#E4E4E7</color>
-    <color name="doto_text_light">#18181B</color>
-    <color name="doto_muted_light">#71717A</color>
+    <color name="doto_surface_subtle_light">#EEF0F6</color>
+    <color name="doto_border_light">#E5E7F0</color>
+    <color name="doto_text_light">#11131A</color>
+    <color name="doto_muted_light">#6E7385</color>
 
-    <color name="doto_bg_dark">#111113</color>
-    <color name="doto_surface_dark">#18181B</color>
-    <color name="doto_surface_subtle_dark">#202023</color>
-    <color name="doto_border_dark">#27272A</color>
-    <color name="doto_text_dark">#FAFAFA</color>
-    <color name="doto_muted_dark">#A1A1AA</color>
+    <color name="doto_bg_dark">#0B0C10</color>
+    <color name="doto_surface_dark">#14161F</color>
+    <color name="doto_surface_subtle_dark">#1C1F2B</color>
+    <color name="doto_border_dark">#242836</color>
+    <color name="doto_text_dark">#F8F9FC</color>
+    <color name="doto_muted_dark">#8E95AA</color>
 
+    <!-- Brand & Signature Accents -->
+    <color name="doto_accent">#5B5BFF</color>
+    <color name="doto_accent_end">#7C5CFF</color>
+    <color name="doto_cobalt">#1D63FF</color>
+    <color name="doto_lime">#D4F94F</color>
+
+    <!-- Semantic Colors -->
     <color name="doto_emerald">#10B981</color>
     <color name="doto_rose">#F43F5E</color>
     <color name="doto_amber">#F59E0B</color>
+    <color name="doto_sky">#38BDF8</color>
+    <color name="doto_violet">#8B5CF6</color>
+
+    <!-- Soft Tints (Light/Dark safe alpha fills) -->
+    <color name="doto_tint_accent">#1F5B5BFF</color>
+    <color name="doto_tint_emerald">#1F10B981</color>
+    <color name="doto_tint_rose">#1FF43F5E</color>
+    <color name="doto_tint_amber">#1FF59E0B</color>
+    <color name="doto_tint_sky">#1F38BDF8</color>
+    <color name="doto_tint_violet">#1F8B5CF6</color>
 </resources>

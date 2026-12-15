@@ -27,13 +27,13 @@
                 android:orientation="horizontal">
 
                 <TextView
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_badge_solid"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_circle_accent"
                     android:fontFamily="sans-serif-black"
                     android:gravity="center"
                     android:text="D."
-                    android:textColor="@color/doto_btn_text"
+                    android:textColor="#FFFFFF"
                     android:textSize="18sp" />
 
                 <LinearLayout
