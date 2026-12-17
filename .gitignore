@@ -2,6 +2,13 @@
 .DS_Store
 Thumbs.db
 *.swp
+*.swo
+.idea/
+.vscode/
+
+# Dependencies (if added locally)
+vendor/
+node_modules/
 
 # Environment & local hosting config
 .env
@@ -9,14 +16,26 @@ Thumbs.db
 !.env.example
 config.local.php
 
-# SQLite & auth runtime files
+# Database dumps & SQLite/auth/push runtime files
+*.sql
+!schema.sql
+!schema_sqlite.sql
+!database/schema.sql
+!migrations/*.sql
 database/*.sqlite
 database/*.sqlite-*
 database/*.db
-database/.jwt_secret
-database/.vapid_keys.json
+.jwt_secret
+**/.jwt_secret
+.vapid_keys.json
+**/.vapid_keys.json
 database/sessions/
 database/backups/
+
+# Private keys & certificates
+*.pem
+*.key
+*.p12
 
 # User uploaded book covers (keep folder structure)
 uploads/covers/*
@@ -25,12 +44,12 @@ uploads/covers/*
 # Logs
 *.log
 
-# Android build outputs & local release signing secrets
+# Compiled binaries & local Android release signing secrets
+*.apk
 android/.gradle/
+android/.kotlin/
 android/build/
 android/app/build/
 android/local.properties
 android/keystore.properties
 android/keystore/*.jks
-android/*.apk
-android/**/*.apk

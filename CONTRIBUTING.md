@@ -1,91 +1,53 @@
 # Contributing to DOTO
 
-Thank you for your interest in contributing to DOTO! We welcome contributions from the community to help make DOTO the premier open-source personal work operating system for developers.
+Thanks for contributing to DOTO! This guide covers our **PHP + MySQL / SQLite + MCP** development workflow for community PRs.
 
 ---
 
-## 🧭 Philosophy & Guiding Principles
+## Core Principles
 
-1. **"Never lose track of where you stopped"**: Every feature must reinforce context preservation and smooth resumption across projects, learning, readings, and tasks.
-2. **Self-Hostable & Cloud-Agnostic**: We prioritize zero-vendor lock-in. The application must run cleanly on any standard PostgreSQL database with simple Docker Compose or Node.js runtime.
-3. **Calm, Focused, Minimalist Aesthetics**: Maintain the dark/gray visual language (`#09090b`, zinc palettes, clean typography, fast interactions). Avoid clutter or corporate bloat.
-4. **Fast & Accessible**: Keep bundle sizes small, perform server-side rendering where appropriate, and ensure accessibility with semantic HTML.
+1. **Zero Secret Leaks**: Never commit `.env`, `config.local.php`, DB dumps (`*.sql` outside schema/migrations), personal domains, API tokens, or signing keystores.
+2. **Database Safety**: Keep schema changes additive and idempotent in `schema.sql`, `schema_sqlite.sql`, and versioned files inside `migrations/` (`004_*.sql`, etc.). Never include personal rows or `INSERT` seed data in schema files.
+3. **Preserve MVC Conventions**: Keep controllers in `app/Controllers/`, domain/data logic in `app/Models/` & `app/Services/`, and templates in `app/Views/`. Scope every database query strictly by `user_id`.
+4. **Test Both Drivers When Possible**: Maintain compatibility with MySQL 8+ / MariaDB (`schema.sql`) and SQLite (`schema_sqlite.sql`).
 
 ---
 
-## 🛠 Local Development Setup
+## Local Setup
 
 ### Prerequisites
-- **Node.js**: v20.x or higher
-- **npm** or **pnpm**
-- **PostgreSQL**: v14+ (or Docker)
+- **PHP 8.2+** with `pdo`, `pdo_mysql`, `pdo_sqlite`, `mbstring`, `openssl`, and `json` extensions
+- **MySQL 8.0+ / MariaDB** (or Docker Desktop, or SQLite for quick testing)
 
-### 1. Clone the repository
-```bash
-git clone https://github.com/Nihal-vh/dotoapp.git
-cd doto
-```
-
-### 2. Install dependencies
-```bash
-npm install
-```
-
-### 3. Configure environment
-```bash
-cp .env.example .env
-```
-Update `DATABASE_URL` and generate an `AUTH_SECRET` if needed.
-
-### 4. Setup Database
-```bash
-# Push Prisma schema to your PostgreSQL instance
-npm run db:push
-
-# (Optional) Run seed script
-npm run db:seed
-```
-
-### 5. Start dev server
-```bash
-npm run dev
-```
-Visit [http://localhost:3000](http://localhost:3000) in your browser.
+### Steps
+1. Fork `Nihal-vh/doto` and clone your fork:
+   ```bash
+   git clone git@github.com:<your-username>/doto.git
+   cd doto
+   ```
+2. Create a branch from `main`:
+   ```bash
+   git checkout -b feat/your-feature-name
+   ```
+3. Configure environment (`cp .env.example .env`) and start the app (`php -S 127.0.0.1:8080` or `docker compose up -d`).
 
 ---
 
-## 🧪 Quality Checks
+## Pre-PR Verification Checklist
 
-Before submitting a Pull Request, ensure all checks pass:
+Before opening a Pull Request against `nihalvh/doto`:
 
-```bash
-# 1. Typecheck
-npm run typecheck
-
-# 2. Linting
-npm run lint
-
-# 3. Production build test
-npm run build
-```
-
----
-
-## 🔀 Pull Request Guidelines
-
-1. **Branch Naming**:
-   - `feat/feature-name` for new features
-   - `fix/bug-description` for bug fixes
-   - `docs/topic-name` for documentation updates
-2. **Commit Messages**: Follow [Conventional Commits](https://www.conventionalcommits.org/):
-   - `feat(projects): add milestone reordering`
-   - `fix(auth): handle expired session redirect`
-   - `docs(readme): clarify docker compose environment`
-3. **Self-Contained Changes**: Keep PRs focused on a single responsibility.
-4. **No Hardcoded Secrets**: Ensure no API keys, private tokens, or deployment paths are included in code or commits.
-
----
-
-## 📜 Code of Conduct
-
-Please review and adhere to our [Code of Conduct](./CODE_OF_CONDUCT.md) to keep our community welcoming and constructive for everyone.
+1. **Lint all PHP files**:
+   ```bash
+   find . -name "*.php" -not -path "./vendor/*" -print0 | xargs -0 -n1 php -l
+   ```
+2. **Verify SQLite schema initialization** (matches GitHub Actions CI):
+   ```bash
+   DB_DRIVER=sqlite DB_SQLITE_PATH=/tmp/test_doto.sqlite php -r '
+   require "app/bootstrap.php";
+   $db = Database::getInstance();
+   var_dump($db->query("SELECT name FROM sqlite_master WHERE type=\"table\"")->fetchAll(PDO::FETCH_COLUMN));
+   '
+   ```
+3. **Check `git diff`** to confirm no secrets, personal URLs, or binary `.apk` artifacts are staged.
+4. Keep PRs focused, use clear commit messages (`feat(...)`, `fix(...)`, `docs(...)`), and describe how you verified your changes in the PR body.

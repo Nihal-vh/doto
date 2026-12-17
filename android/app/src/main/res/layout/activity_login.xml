@@ -102,7 +102,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:fontFamily="monospace"
-                        android:text="https://nihvhdoto.syntista.com"
+                        android:text="https://example.com"
                         android:textColor="@color/doto_muted"
                         android:textSize="11sp" />
 

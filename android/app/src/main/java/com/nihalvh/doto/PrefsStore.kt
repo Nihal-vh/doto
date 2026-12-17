@@ -9,20 +9,7 @@ class PrefsStore(context: Context) {
         context.getSharedPreferences("doto_prefs", Context.MODE_PRIVATE)
 
     var serverUrl: String
-        get() {
-            val raw = prefs.getString(KEY_SERVER_URL, null)
-            if (raw.isNullOrBlank()) {
-                return BuildConfig.DEFAULT_SERVER_URL
-            }
-            val normalized = normalizeUrl(raw)
-            if (normalized.equals("https://doto.nihalvh.com", ignoreCase = true) ||
-                normalized.equals("http://doto.nihalvh.com", ignoreCase = true)
-            ) {
-                prefs.edit().remove(KEY_SERVER_URL).apply()
-                return BuildConfig.DEFAULT_SERVER_URL
-            }
-            return normalized
-        }
+        get() = normalizeUrl(prefs.getString(KEY_SERVER_URL, BuildConfig.DEFAULT_SERVER_URL) ?: BuildConfig.DEFAULT_SERVER_URL)
         set(value) {
             prefs.edit().putString(KEY_SERVER_URL, normalizeUrl(value)).apply()
         }

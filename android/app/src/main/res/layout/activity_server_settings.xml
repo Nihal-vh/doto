@@ -75,7 +75,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Defaults to https://nihvhdoto.syntista.com. Both you and your friend can sign in with your own accounts, or switch to a custom server."
+                    android:text="Defaults to your configured DOTO server URL (e.g. https://example.com). Multiple accounts can sign in or switch to a custom server."
                     android:textColor="@color/doto_muted"
                     android:textSize="12sp" />
 
@@ -96,7 +96,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFamily="monospace"
-                        android:hint="https://nihvhdoto.syntista.com"
+                        android:hint="https://example.com"
                         android:inputType="textUri"
                         android:maxLines="1"
                         android:textColor="@color/doto_text"

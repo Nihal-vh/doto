@@ -479,7 +479,7 @@ function authenticateMcpToken(PDO $db, string $token): ?array
 }
 
 /**
- * Resolves the canonical public base URL for this installation (e.g. https://nihvhdoto.syntista.com).
+ * Resolves the canonical public base URL for this installation (e.g. https://example.com).
  */
 function getAppBaseUrl(): string
 {

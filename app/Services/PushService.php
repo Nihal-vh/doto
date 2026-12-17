@@ -50,7 +50,7 @@ function getOrCreateVapidKeys(): array
             $cached = [
                 'publicKey' => (string)$parsed['publicKey'],
                 'privateKey' => (string)$parsed['privateKey'],
-                'subject' => (string)($parsed['subject'] ?? 'mailto:doto@syntista.com'),
+                'subject' => (string)($parsed['subject'] ?? 'mailto:admin@example.com'),
             ];
             return $cached;
         }

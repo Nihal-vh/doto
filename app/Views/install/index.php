@@ -72,7 +72,7 @@
           <div class="space-y-2">
             <div>
               <label class="text-[11px] text-zinc-400 block mb-1">Name</label>
-              <input type="text" name="admin_name" placeholder="Nihal" class="w-full h-9 px-3 rounded-xl bg-[#202023] text-xs text-white focus:outline-none" />
+              <input type="text" name="admin_name" placeholder="Alex" class="w-full h-9 px-3 rounded-xl bg-[#202023] text-xs text-white focus:outline-none" />
             </div>
             <div>
               <label class="text-[11px] text-zinc-400 block mb-1">Email</label>

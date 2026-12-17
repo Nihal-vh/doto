@@ -25,7 +25,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
                 android:letterSpacing="-0.02"
-                android:text="Hello, Nihal"
+                android:text="Hello"
                 android:textColor="@color/doto_text"
                 android:textSize="26sp" />
 

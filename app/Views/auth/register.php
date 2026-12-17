@@ -45,7 +45,7 @@
                     <label for="name" class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
                         Full name
                     </label>
-                    <input id="name" name="name" type="text" autocomplete="name" required placeholder="Nihal" class="w-full rounded-xl bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white px-3 py-2 border-0 focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 focus:outline-none transition">
+                    <input id="name" name="name" type="text" autocomplete="name" required placeholder="Alex" class="w-full rounded-xl bg-zinc-100/70 dark:bg-[#202023] text-xs text-zinc-900 dark:text-white px-3 py-2 border-0 focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 focus:outline-none transition">
                 </div>
 
                 <div>

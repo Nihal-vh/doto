@@ -11,6 +11,18 @@ if (keystorePropsFile.exists()) {
     keystoreProps.load(keystorePropsFile.inputStream())
 }
 
+val localProps = Properties()
+val localPropsFile = rootProject.file("local.properties")
+if (localPropsFile.exists()) {
+    localProps.load(localPropsFile.inputStream())
+}
+
+val defaultServerUrl = (
+    localProps.getProperty("DOTO_DEFAULT_SERVER_URL")
+        ?: (project.findProperty("DOTO_DEFAULT_SERVER_URL") as? String)
+        ?: "https://example.com"
+).trim().trimEnd('/').replace("\"", "")
+
 android {
     namespace = "com.nihalvh.doto"
     compileSdk = 36
@@ -22,7 +34,7 @@ android {
         versionCode = 6
         versionName = "2.2.0"
 
-        buildConfigField("String", "DEFAULT_SERVER_URL", "\"https://nihvhdoto.syntista.com\"")
+        buildConfigField("String", "DEFAULT_SERVER_URL", "\"$defaultServerUrl\"")
     }
 
     signingConfigs {

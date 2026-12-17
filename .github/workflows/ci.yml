@@ -31,7 +31,7 @@ jobs:
       - name: Test SQLite schema initialization
         run: |
           DB_DRIVER=sqlite DB_SQLITE_PATH=/tmp/ci_doto.sqlite php -r '
-          require "db.php";
+          require "app/bootstrap.php";
           $db = Database::getInstance();
           if (Database::getDriver() !== "sqlite") { exit(1); }
           $tables = $db->query("SELECT name FROM sqlite_master WHERE type=\"table\"")->fetchAll(PDO::FETCH_COLUMN);
