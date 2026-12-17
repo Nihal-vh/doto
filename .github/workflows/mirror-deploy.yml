@@ -16,9 +16,16 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Push main to company deploy repo
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
         run: |
+          if [ -z "$DEPLOY_TOKEN" ]; then
+            echo "ERROR: DEPLOY_TOKEN secret is empty or missing in Nihal-vh/doto Actions secrets."
+            exit 1
+          fi
           git push --force \
-            "https://x-access-token:${{ secrets.DEPLOY_TOKEN }}@github.com/Syntista/dotoapp.git" \
+            "https://x-access-token:${DEPLOY_TOKEN}@github.com/Syntista/dotoapp.git" \
             "HEAD:refs/heads/main"
