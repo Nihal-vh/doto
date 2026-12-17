@@ -26,6 +26,7 @@ jobs:
             echo "ERROR: DEPLOY_TOKEN secret is empty or missing in Nihal-vh/doto Actions secrets."
             exit 1
           fi
-          git push --force \
+          git config --local --unset-all http.https://github.com/.extraheader || true
+          git -c credential.helper= push --force \
             "https://x-access-token:${DEPLOY_TOKEN}@github.com/Syntista/dotoapp.git" \
             "HEAD:refs/heads/main"
