@@ -20,13 +20,23 @@ jobs:
 
       - name: Push main to company deploy repo
         env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
           DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
         run: |
-          if [ -z "$DEPLOY_TOKEN" ]; then
-            echo "ERROR: DEPLOY_TOKEN secret is empty or missing in Nihal-vh/doto Actions secrets."
+          git config --local --unset-all http.https://github.com/.extraheader || true
+
+          if [ -n "$DEPLOY_KEY" ]; then
+            mkdir -p ~/.ssh
+            printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/doto_deploy_key
+            chmod 600 ~/.ssh/doto_deploy_key
+            GIT_SSH_COMMAND="ssh -i ~/.ssh/doto_deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" \
+              git push --force "git@github.com:Syntista/dotoapp.git" "HEAD:refs/heads/main"
+            rm -f ~/.ssh/doto_deploy_key
+          elif [ -n "$DEPLOY_TOKEN" ]; then
+            git -c credential.helper= push --force \
+              "https://x-access-token:${DEPLOY_TOKEN}@github.com/Syntista/dotoapp.git" \
+              "HEAD:refs/heads/main"
+          else
+            echo "ERROR: Neither DEPLOY_KEY nor DEPLOY_TOKEN secret is set in Nihal-vh/doto."
             exit 1
           fi
-          git config --local --unset-all http.https://github.com/.extraheader || true
-          git -c credential.helper= push --force \
-            "https://x-access-token:${DEPLOY_TOKEN}@github.com/Syntista/dotoapp.git" \
-            "HEAD:refs/heads/main"
